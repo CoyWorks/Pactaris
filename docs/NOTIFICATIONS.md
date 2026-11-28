@@ -21,7 +21,7 @@ Task notices (assigned, submitted, reviewed, reminders) stay in the existing tas
 **Profile → Notifications** (`/profile/notifications`) holds every notification setting in one place:
 
 - **This device:** allow or stop notifications in this browser (Web Push enrolment).
-- **Per dynamic:** whether the dynamic may notify you, which kinds you receive, and quiet hours in your time zone. Kinds are grouped as tasks (assigned, submitted for review, reviewed, reminders), requests/journal/breaches, Doms and subs, and points and habits.
+- **Per dynamic:** whether the dynamic may notify you, which kinds you receive, and quiet hours in your time zone. Kinds are grouped as tasks (assigned, submitted for review, reviewed, reminders), requests/journal/breaches, Doms and subs, points and habits, and play sessions (a reminder an hour before; [PLAY_SESSIONS.md](PLAY_SESSIONS.md)).
 
 A turned-off notice kind (`notice_preferences.muted`, migration `0040_notice_preferences`) creates no notice and therefore no push; the item itself still shows on Today and in its section. Task kinds keep their existing inbox preferences. The Notifications page in a dynamic links to these settings.
 

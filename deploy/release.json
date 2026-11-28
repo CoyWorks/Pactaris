@@ -750,6 +750,13 @@
       "path": "migrations/instance/0075_play_sessions.sql",
       "sha256": "e5317104f21203c30c3d1c31c1146d9b322f6a59f5d78433a2bc1dec38d6f406",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0076_finishing_touches",
+      "path": "migrations/instance/0076_finishing_touches.sql",
+      "sha256": "904e8277021d2d5c7910adad6a6d3eff6929e3da33c960b8471487ee1c9fd291",
+      "backwardCompatible": true
     }
   ]
 }

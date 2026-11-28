@@ -4,6 +4,7 @@ import type {TaskSchedule} from '../../../packages/auth/partner.js';
 import type {PersonalSeries,TaskFields,WorkspaceResult} from '../../../packages/auth/workspace.js';
 import {createTranslator} from '../../../packages/i18n/index.js';
 import {ScheduleEditor,SeriesScheduleSummary} from './partner.js';
+import {PlanPaused,usePlanFrozen} from './plans.js';
 
 type Editor={series?:PersonalSeries;fields:TaskFields;schedule?:TaskSchedule;hide?:boolean};
 const blank:TaskFields={title:'',description:'',priority:'normal',dueAt:null,assignment:'self'};
@@ -14,7 +15,7 @@ export function PersonalSeriesPanel({base,csrfToken,language,format,timeZone,ref
  onSave:(fields:TaskFields,schedule:TaskSchedule,series:PersonalSeries|undefined,hide:boolean)=>void;
  onStop:(series:PersonalSeries)=>void;
 }){
- const t=createTranslator(language);
+ const t=createTranslator(language),frozen=usePlanFrozen(base.split('/')[3]??'',refresh);
  const [cursor,setCursor]=useState<string>();
  const [result,setResult]=useState<WorkspaceResult>();
  const [failed,setFailed]=useState(false);
@@ -65,7 +66,7 @@ export function PersonalSeriesPanel({base,csrfToken,language,format,timeZone,ref
    </fieldset>
   </form>}
   <ul>{result?.series?.map(series=><li key={series.seriesId}>
-   <h4>{series.fields.title}</h4><p>{t(labels[series.state])}</p>
+   <h4>{series.fields.title}{frozen.has(series.seriesId)&&<PlanPaused language={language}/>}</h4><p>{t(labels[series.state])}</p>
    <SeriesScheduleSummary schedule={series.schedule} language={language} format={format}/>
    {series.state!=='stopped'&&<>
     <button type="button" disabled={blocked} onClick={()=>setEditor({series,fields:series.fields,schedule:series.schedule})}>{t('partner.seriesEdit')}</button>

@@ -27,7 +27,7 @@ import {ShopView} from './shop.js';
 import {GettingStarted} from './start.js';
 import {TodaySharedTasks} from './today-shared-tasks.js';
 import {CalendarPrivacyField,PlannerView,WeekGlance,markCalendar} from './planner.js';
-import {PlanNotice,PlanPanel} from './plans.js';
+import {PlanNotice,PlanPanel,PlanAlert} from './plans.js';
 type View='calendar'|'home'|'habits'|'checkins'|'rewards'|'participantTasks'|'rules'|'notes'|'tasks'|'dynamic'|'members'|'settings'|'relationships'|'safety'|'exchange'|'overview'|'reviews'|'authority'|'notices'|'board'|'shop';
 type Tab='home'|'tasks'|'routines'|'library'|'dynamic';
 type Draft={action:string;body:Record<string,unknown>};
@@ -220,7 +220,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
   {sub&&<div className="sub-bar"><button type="button" className="icon-button" aria-label={t('nav.back')} onClick={back}><Icon name="back"/></button><h1>{t(labels[view])}</h1></div>}
   {segment&&<div className="segmented" role="tablist" aria-label={t(tabs.find(item=>item.tab===tab)!.label)}>{segment.map(v=><button type="button" role="tab" key={v} aria-selected={view===v} onClick={()=>navigate('/households/'+householdId+'?view='+v,true)}>{t(labels[v])}</button>)}</div>}
   <SafetyProvider householdId={householdId} session={session} language={language} compact={view!=='safety'}>
-   {error&&<p role="alert">{t(error)}</p>}{notice&&<p role="status">{t(notice)}</p>}
+   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}
    {draft&&<div className="notice"><p>{t('workspace.retryNotice')}</p><button type="button" disabled={busy} onClick={()=>{void change(draft.action,draft.body,draft);}}>{t('onboarding.retry')}</button><button type="button" disabled={busy} onClick={()=>setDraft(undefined)}>{t('consent.discardRetry')}</button></div>}
    {loading&&<Skeleton count={4} label={t('workspace.loading')}/>}
    {!loading&&!data&&<button type="button" onClick={()=>setRefresh(v=>v+1)}>{t('common.refresh')}</button>}
@@ -292,7 +292,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
    <TermsForm householdId={householdId} session={session} language={language} terms={terms} onSaved={()=>setTermsReload(v=>v+1)}/>
    <button type="button" className="danger" onClick={onLeave}>{t('onboarding.leave')}</button>{children}</section>}
   </SafetyProvider>
-  {editor&&<Layer title={t(editor.taskId?'workspace.taskDetails':'workspace.addPrivateTask')} backLabel={t('nav.back')} onClose={()=>setEditor(undefined)} status={<>{error&&<p role="alert">{t(error)}</p>}{notice&&<p role="status">{t(notice)}</p>}</>}>
+  {editor&&<Layer title={t(editor.taskId?'workspace.taskDetails':'workspace.addPrivateTask')} backLabel={t('nav.back')} onClose={()=>setEditor(undefined)} status={<>{error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}</>}>
    <TaskEditor key={editor.taskId??'new'} isNew={!editor.taskId} fields={editor.fields} language={language} disabled={blocked} onCancel={()=>setEditor(undefined)} onSave={(fields,hide)=>{void change(editor.taskId?'taskUpdate':'taskCreate',{...safety,fields,...(editor.taskId?{taskId:editor.taskId,version:editor.version}:{})},undefined,
      hide&&!editor.taskId?result=>markCalendar(householdId,session.csrfToken,'task',String(result.taskId),true):undefined);}}
     onArchive={editor.taskId?()=>{const taskId=editor.taskId!,version=editor.version!;setEditor(undefined);pendingKind.current='taskArchive';schedule({id:taskId,message:t('tasks.archived'),run:()=>{void change('taskArchive',{taskId,version});}});}:undefined}/>

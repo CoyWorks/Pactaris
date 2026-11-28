@@ -6,6 +6,7 @@ import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js'
 import type {AssignedHabit,AuthorityResult,HabitFields} from '../../../packages/auth/authority.js';
 import {Hint,Icon,Layer} from './navigation.js';
 import {authoritySend} from './authority.js';
+import {PlanAlert,PlanPaused,usePlanFrozen} from './plans.js';
 type Session={csrfToken:string};
 const resultKeys:Record<AssignedHabit['results'][number]['result'],MessageKey>={reached:'habits.reached',missed:'habits.missed',skipped:'habits.skipped'};
 /** Habits set by a Dom, for the people you hold authority over and for yourself. */
@@ -43,7 +44,7 @@ function HabitBreaks({habit,householdId,session,language,onChanged}:{habit:Assig
   <label>{t('habits.breakStart')}<input type="date" min={today} value={start} disabled={busy} onChange={e=>setStart(e.target.value)}/></label>
   <label>{t('habits.breakEnd')}<input type="date" min={start||today} value={end} disabled={busy} onChange={e=>setEnd(e.target.value)}/></label>
   <button type="button" disabled={busy||!start||!end||end<start} onClick={()=>{void send('habitBreakAdd',{start,end});}}>{t('habits.planBreak')}</button>
-  {error&&<p role="alert">{t(error)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
  </div>}</div>;
 }
 function HabitHistory({habit,householdId,session,language,onChanged}:{habit:AssignedHabit;householdId:string;session:Session;language:string;onChanged:()=>void}){
@@ -58,7 +59,7 @@ function HabitHistory({habit,householdId,session,language,onChanged}:{habit:Assi
  return <div><button type="button" className="secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>{t('habits.history')}</button>{open&&<div>
   <h4>{t('habits.recentPeriods')}</h4><ul>{habit.results.map(r=><li key={r.periodStart}>{r.periodStart}{t('catalog.separator')}{t(resultKeys[r.result])}{t('catalog.separator')}{r.total}</li>)}</ul>
   <h4>{t('habits.recentEntries')}</h4><ul>{habit.entries.map(e=><li key={e.id}><time dateTime={e.occurredAt}>{fmt.format(new Date(e.occurredAt))}</time>{t('catalog.separator')}{e.count}{e.reversed&&<span>{t('routines.reversed')}</span>}{e.canReverse&&<button type="button" disabled={busy} onClick={()=>{void reverse(e.id);}}>{t('routines.reverse')}</button>}</li>)}</ul>
-  {error&&<p role="alert">{t(error)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
  </div>}</div>;
 }
 /** Today, for the sub: habits a Dom set for you, with +1. */
@@ -80,7 +81,7 @@ export function TodayAssignedHabits({habits,me,householdId,session,language,onCh
    <HabitHistory habit={habit} householdId={householdId} session={session} language={language} onChanged={onChanged}/>
    <button type="button" className="icon-button add-one" disabled={!!busy||!habit.canRecord} aria-label={t('today.addOne',{title:habit.title})} onClick={()=>{void add(habit);}}><Icon name="plus"/></button>
   </div>)}</div>
-  {error&&<p role="alert">{t(error)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
  </>;
 }
 const empty=(timeZone:string):HabitFields=>({category:'',weekdays:[1,2,3,4,5,6,7],title:'',description:'',period:'daily',mode:'minimum',target:1,timeZone,rewardPoints:null,penaltyPoints:null,punishment:null,milestoneEvery:null,milestonePoints:null,extraPoints:null,extraLimit:null});
@@ -127,7 +128,7 @@ function HabitForm({habit,subjectId,householdId,session,language,timeZone,canOut
      <label>{t('habits.extraPoints')}<WholeNumber min={1} max={10000} disabled={busy} value={fields.extraPoints} onChange={n=>set('extraPoints',n)}/></label>
      <label>{t('habits.extraLimit')}<WholeNumber min={1} max={1000} disabled={busy} value={fields.extraLimit??5} onChange={n=>set('extraLimit',n)}/></label></>}</>}</>}
    {!habit&&<CalendarPrivacyField language={language} checked={hide} disabled={busy} onChange={setHide}/>}
-   {error&&<p role="alert">{t(error)}</p>}
+   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
    <button type="submit" disabled={busy||!fields.title.trim()||(fields.period==='daily'&&!(fields.weekdays?.length))}>{t(busy?'onboarding.saving':'habits.save')}</button>
   </form>
  </Layer>;
@@ -136,6 +137,7 @@ function HabitForm({habit,subjectId,householdId,session,language,timeZone,canOut
 export function PersonHabits({habits,subjectId,name,householdId,session,language,timeZone,canOutcomes,onChanged}:{habits?:AssignedHabit[];subjectId:string;name:string;householdId:string;session:Session;language:string;timeZone:string;canOutcomes:boolean;onChanged:(notice:MessageKey)=>void}){
  const t=createTranslator(language),[open,setOpen]=useState(false),[editing,setEditing]=useState<AssignedHabit|'new'>(),[busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>();
  const theirs=(habits??[]).filter(h=>h.subjectId===subjectId);
+ const frozen=usePlanFrozen(householdId,habits);
  async function state(habit:AssignedHabit,next:'active'|'paused'|'archived'){
   if(busy)return;setBusy(true);setError(undefined);
   try{const result=await authoritySend(householdId,session,'habitState',{operationId:crypto.randomUUID(),habitId:habit.habitId,version:habit.version,state:next});if(result.ok)onChanged('habits.saved');else setError(result.key);}
@@ -144,10 +146,10 @@ export function PersonHabits({habits,subjectId,name,householdId,session,language
  return <>
   <button type="button" className="secondary" onClick={()=>setOpen(true)}>{t('habits.title')}{theirs.length?` (${theirs.length})`:''}</button>
   {open&&<Layer title={t('habits.for',{name:name||t('partner.unnamed')})} backLabel={t('nav.back')} onClose={()=>setOpen(false)}>
-   {error&&<p role="alert">{t(error)}</p>}
+   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
    <div className="workspace-actions"><button type="button" onClick={()=>setEditing('new')}><Icon name="plus"/>{t('habits.new')}</button></div>
    {!theirs.length?<p className="muted">{t('habits.none')}</p>:<ul className="card-list">{theirs.map(habit=><li key={habit.habitId} className="habit-row"><span className="grow">
-    <span>{habit.title}</span><Progress habit={habit} language={language}/>
+    <span>{habit.title}{frozen.has(habit.habitId)&&<PlanPaused language={language}/>}</span><Progress habit={habit} language={language}/>
     <span className="muted">{[t(habit.period==='daily'?'routines.daily':'routines.weekly'),habit.state==='paused'&&t('habits.paused'),habit.streaks.current>0&&t('habits.streak',{count:String(habit.streaks.current)}),habit.streaks.longest>1&&t('habits.streakBest',{count:String(habit.streaks.longest)}),...habit.results.slice(0,3).map(r=>t(resultKeys[r.result]))].filter(Boolean).join(t('catalog.separator'))}</span></span>
     <HabitBreaks habit={habit} householdId={householdId} session={session} language={language} onChanged={()=>onChanged('habits.saved')}/>
     <HabitHistory habit={habit} householdId={householdId} session={session} language={language} onChanged={()=>onChanged('habits.saved')}/>

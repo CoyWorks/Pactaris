@@ -30,6 +30,17 @@ A play session is a note-style entry in a person's **own calendar** (Tasks → C
 - The usual "hide the title in calendar subscriptions" option applies.
 - The writer can move a session to another day, keeping the time of day (`plannerMove` with `kind:'session'`).
 
+## Reminders
+
+Instance migration `0076_finishing_touches`, worker function `run_session_reminders`.
+
+- An hour before a session starts, the writer and every linked member who may view it get a notice of kind `session`, with push where they allow it. It carries no title, place, names or notes, and no sender.
+- Each session is reminded once. Moving it to another time (`starts_at` changes) makes it due again.
+- The notice stays visible only while the recipient may still see the session; after unlinking it disappears.
+- A linked member gets no push while the writer is personally paused. The writer's own reminder is not held back.
+- Muting "Play sessions" in the notification settings stops these notices for that dynamic.
+- A session created less than an hour ahead is reminded at once; a session that has started is not reminded.
+
 ## Plans
 
 Sessions count towards no plan limit, and the plan horizon does not apply.

@@ -92,7 +92,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='sessionSave'&&!validSessionSave(value))throw new WorkspaceError('invalid');
  if((action==='sessionRead'||action==='sessionDelete'||action==='sessionNote')&&!uuid(value.sessionId))throw new WorkspaceError('invalid');
  if(action==='sessionNote'&&(!['preparation','aftercare'].includes(String(value.section))||!text(value.text,sessionNoteMax,true,true)||Buffer.byteLength(String(value.text))>3500))throw new WorkspaceError('invalid');
- if(action==='plannerMove'&&(!['task','partnerTask','session'].includes(String(value.kind))||!uuid(value.itemId)||!calendarDay(value.day)||!validTimeZone(value.timeZone)))throw new WorkspaceError('invalid');
+ if(action==='plannerMove'&&(!['task','partnerTask','session','routine'].includes(String(value.kind))||!uuid(value.itemId)||!calendarDay(value.day)||!validTimeZone(value.timeZone)))throw new WorkspaceError('invalid');
  if(action==='planSwap'&&(!(planFreezeKinds as readonly string[]).includes(String(value.kind))||!uuid(value.activateId)||!uuid(value.freezeId)||value.activateId===value.freezeId))throw new WorkspaceError('invalid');
  if(action==='calendarMark'&&(!(calendarMarkKinds as readonly string[]).includes(String(value.kind))||!uuid(value.resourceId)||typeof value.hidden!=='boolean'))throw new WorkspaceError('invalid');
  if(action==='plannerRead'&&(!calendarDay(value.from)||!Number.isInteger(value.days)||Number(value.days)<1||Number(value.days)>plannerMaxDays||(value.personId!==null&&!uuid(value.personId))||!validTimeZone(value.timeZone)))throw new WorkspaceError('invalid');

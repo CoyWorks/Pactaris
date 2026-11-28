@@ -11,6 +11,7 @@ import type {AuthorityResult} from '../../../packages/auth/authority.js';
 import {InviteRows,OutcomeActions,authoritySend,pendingInvites,pendingTransfers} from './authority.js';
 import {PersonHabits} from './assigned-habits.js';
 import type {AssignedHabit} from '../../../packages/auth/authority.js';
+import {PlanAlert} from './plans.js';
 const kindKeys:Record<ExchangeKind,MessageKey>={permission:'exchange.kind.permission',proposal:'exchange.kind.proposal',journal:'exchange.kind.journal',breach:'exchange.kind.breach'};
 const stateKeys:Record<ExchangeItem['state'],MessageKey>={open:'exchange.state.open',recorded:'exchange.state.recorded',expired:'exchange.state.expired',approved:'exchange.state.approved',declined:'exchange.state.declined',acknowledged:'exchange.state.acknowledged'};
 const errors:MessageKey[]=['exchange.invalid','exchange.denied','exchange.conflict','exchange.paused','exchange.capacity','exchange.horizon','exchange.unavailable','errors.rateLimited','errors.request'];
@@ -75,7 +76,7 @@ export function ExchangeDetail({item,householdId,session,language,format,timeZon
   {item.dueAt&&<p className="muted">{t('exchange.dueAt')} <time dateTime={item.dueAt}>{formatTime(new Date(item.dueAt),format,timeZone)}</time></p>}
   <p><strong>{t(stateKeys[item.state])}</strong></p>
   {item.response&&<><h3>{t('exchange.reply')}</h3><p className="document-body">{item.response}</p></>}
-  {error&&<p role="alert">{t(error)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
   {decide&&<form className="quick-form" onSubmit={e=>e.preventDefault()}>
    <label>{t('exchange.replyOptional')}<textarea maxLength={500} disabled={busy} value={response} onChange={e=>{setResponse(e.target.value);operation.current=undefined;}}/></label>
    <div className="workspace-actions">{ack?<button type="button" disabled={busy} onClick={()=>{void run('exchangeDecide',{decision:'acknowledge',response:response.trim()});}}>{t('exchange.acknowledge')}</button>:<>
@@ -122,7 +123,7 @@ export function ExchangeForm({people,householdId,session,language,initial,onClos
    <label>{t('library.body')}<textarea maxLength={600} disabled={busy} value={body} onChange={e=>edit(setBody)(e.target.value)}/></label>
    {kind==='permission'&&<label>{t('exchange.dueAtOptional')}<input type="datetime-local" max={maxDue} disabled={busy} value={due} onChange={e=>edit(setDue)(e.target.value)}/></label>}
    {kind==='breach'&&<><label>{t('authority.punishmentOptional')}<input maxLength={120} autoComplete="off" disabled={busy} value={punishment} onChange={e=>edit(setPunishment)(e.target.value)}/></label><PunishmentPicker householdId={householdId} language={language} onPick={item=>edit(setPunishment)(item.title)}/><p className="muted">{t('exchange.breachNotice')}</p></>}
-   {error&&<p role="alert">{t(error)}</p>}
+   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
    <button type="submit" disabled={busy||!title.trim()||!recipient}>{t(busy?'onboarding.saving':retry?'onboarding.retry':'exchange.send')}</button>
   </form>}
  </Layer>;
@@ -226,7 +227,7 @@ export function ReviewsView({householdId,session,language,format}:{householdId:s
  }
  return <section className="plain">
   <Hint label={t('hint.more')}>{t('reviews.help')}</Hint>
-  {error&&<p role="alert">{t(error)}</p>}{notice&&<p role="status">{t(notice)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}
   {!reviews?<Skeleton count={2} label={t('workspace.loading')}/>:!reviews.length?<p className="muted">{t('reviews.empty')}</p>:
    <ul className="card-list">{reviews.map(review=><li key={review.agreementId} className="review-row"><span className="grow">
     <span>{review.relationshipLabel}</span>
@@ -252,7 +253,7 @@ export function TermsForm({householdId,session,language,terms,onSaved}:{househol
  }
  return <form onSubmit={e=>{void save(e);}}><h3>{t('terms.title')}</h3><Hint label={t('hint.more')}>{t('terms.help')}</Hint>
   {(Object.keys(labels) as TermKey[]).map(key=><label key={key}>{t(labels[key])}<input maxLength={24} autoComplete="off" disabled={busy} placeholder={t(labels[key])} value={value[key]??''} onChange={e=>setValue(v=>({...v,[key]:e.target.value}))}/></label>)}
-  {error&&<p role="alert">{t(error)}</p>}{notice&&<p role="status">{t(notice)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}
   <button type="submit" disabled={busy}>{t('workspace.saveSettings')}</button>
  </form>;
 }
