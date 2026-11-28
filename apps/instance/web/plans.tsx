@@ -19,7 +19,7 @@ const money=(p:Price,language:string)=>new Intl.NumberFormat(language,{style:'cu
 const tierLabel:Record<Tier,MessageKey>={free:'plan.free',level1:'plan.level1',level2:'plan.level2'};
 const limitRows:[string,MessageKey][]=[['members.active.max','plan.limitMembers'],['oneoff.open.max','plan.limitOneOff'],['series.active.max','plan.limitSeries'],
  ['habits.assigned.max','plan.limitHabits'],['routines.active.max','plan.limitRoutines'],['plan.horizon.days','plan.limitHorizon'],['catalog.rewards.max','plan.limitRewards'],
- ['catalog.punishments.max','plan.limitPunishments'],['shop.items.max','plan.limitShop']];
+ ['catalog.punishments.max','plan.limitPunishments'],['shop.items.max','plan.limitShop'],['automation.rules.max','plan.limitAutomation']];
 type Usage=Record<string,{used:number;limit:number}>;
 
 function Summary({plan,usage,language,format,timeZone}:{plan:PlanView;usage?:Usage;language:string;format:string;timeZone:string}){

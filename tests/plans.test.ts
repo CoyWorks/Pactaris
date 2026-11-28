@@ -41,13 +41,19 @@ test('the paid limits stay for a quiet 7-day grace period; a plan that does not 
 });
 test('the Instance falls back to the same Free limits as the gateway',async()=>{
  const {readFileSync}=await import('node:fs');const {tierLimits}=await import('../packages/auth/plans.js');
- const sql=readFileSync('migrations/instance/0071_plan_limits.sql','utf8'),block=sql.slice(sql.indexOf('RETURN CASE key'),sql.indexOf('ELSE 0 END;'));
+ const sql=readFileSync('migrations/instance/0077_automation.sql','utf8'),block=sql.slice(sql.indexOf('RETURN CASE key'),sql.indexOf('ELSE 0 END;'));
  const defaults=Object.fromEntries([...block.matchAll(/WHEN '([a-z.]+)' THEN ([0-9]+)/g)].map(m=>[m[1],Number(m[2])]));
- delete defaults['history.days'];// dropped 28 November 2026; 0071 still knows it
+ delete defaults['history.days'];// dropped 28 November 2026; plan_limit still knows it
  assert.deepEqual(defaults,tierLimits.free);
 });
 test('an entitlement update from an older gateway with history.days is still accepted',()=>{
  const capabilities={...capabilitiesFor('free',null,0),'history.days':30};
  const input={operationId:'11111111-1111-4111-8111-111111111111',householdId:'22222222-2222-4222-8222-222222222222',planVersion:3,capabilities};
  assert.deepEqual(entitlementsInput(input),input);
+});
+test('an entitlement update from a gateway without automation.rules.max is still accepted',()=>{
+ const {'automation.rules.max':_,...capabilities}=capabilitiesFor('level1','2026-02-01T00:00:00.000Z',0);
+ const input={operationId:'11111111-1111-4111-8111-111111111111',householdId:'22222222-2222-4222-8222-222222222222',planVersion:3,capabilities};
+ assert.deepEqual(entitlementsInput(input),input);
+ assert.throws(()=>entitlementsInput({...input,capabilities:{...capabilities,'automation.rules.max':-1}}));
 });

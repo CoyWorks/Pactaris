@@ -256,6 +256,7 @@ main.operator{max-width:64rem}
 .planner-badge.overdue,.planner-badge.missed{background:var(--danger-bg);color:var(--danger)}
 .planner-badge.done{background:var(--ok-bg);color:var(--text)}
 .plan-paused{display:inline-block;margin-inline-start:.4rem;font-size:.75rem;border-radius:8px;padding:.1rem .45rem;background:var(--chip);color:var(--muted);font-weight:normal;vertical-align:middle}
+fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .planner-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .planner-weekday{text-align:center;font-size:.75rem;color:var(--muted);padding:.25rem 0}
 .planner-cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:56px;padding:.35rem 0;border-radius:10px;background:var(--surface);border:1px solid transparent;color:var(--text)}

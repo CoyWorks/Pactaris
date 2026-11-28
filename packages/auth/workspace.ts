@@ -2,6 +2,7 @@ import {containsDisguisedText} from './text.js';
 import {validTaskSchedule,type TaskSchedule} from './partner.js';
 import {uuid} from './delegation.js';
 import type {WorkspaceAction} from './workspace-actions.js';
+import {validAutomationFields,type AutomationListing,type AutomationPreview} from './automation.js';
 export {workspaceActions,isWorkspaceAction,type WorkspaceAction} from './workspace-actions.js';
 export class WorkspaceError extends Error{constructor(public kind:'invalid'|'denied'|'conflict'|'capacity'|'paused'|'horizon'|'unavailable'){super('workspace.'+kind);}}
 export type TaskFields={title:string;description:string;priority:'low'|'normal'|'high';dueAt:string|null;assignment:'unassigned'|'self'};
@@ -38,7 +39,7 @@ export type PlanUsage=Record<string,{used:number;limit:number}>;
 export const planFreezeKinds=['series','habit','routine','shop'] as const;
 export type PlanFreezeKind=typeof planFreezeKinds[number];
 export type PlanFrozenGroup={kind:PlanFreezeKind;personId:string|null;personName:string|null;limit:number;items:{id:string;title:string;frozen:boolean}[]};
-export type WorkspaceResult={session?:PlaySession;sessionId?:string;planner?:Planner;usage?:PlanUsage;frozen?:PlanFrozenGroup[];householdId:string;operationId:string;actorMembershipId:string;status:'listed'|'applied';taskId?:string;task?:TaskDetail;
+export type WorkspaceResult={automation?:AutomationListing;preview?:AutomationPreview;ruleId?:string;session?:PlaySession;sessionId?:string;planner?:Planner;usage?:PlanUsage;frozen?:PlanFrozenGroup[];householdId:string;operationId:string;actorMembershipId:string;status:'listed'|'applied';taskId?:string;task?:TaskDetail;
  household?:{name:string;timeZone:string;version:string;canEdit:boolean;status:'active'|'paused';epoch:string;memberEpoch:string;selfPaused:boolean;memberCount:number};
  series?:PersonalSeries[];pointsSettings?:PointsSettings;hasUnreadTaskInbox?:boolean;changeCursor?:string;changed?:('workspace'|'tasks'|'notices'|'routines'|'library'|'dynamic'|'catalog')[];counts?:{open:number;done:number;overdue:number;unassigned:number};tasks?:TaskSummary[];nextCursor?:string|null};
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -84,10 +85,18 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='sessionRead'||action==='sessionDelete')names.push('sessionId');
  if(action==='sessionSave')names.push('sessionId','version','fields','members');
  if(action==='sessionNote')names.push('sessionId','section','text');
+ if(action==='automationList')names.push('archived');
+ if(action==='automationSave')names.push('ruleId','version','fields');
+ if(action==='automationState')names.push('ruleId','version','state');
+ if(action==='automationPreview')names.push('fields');
  if(['taskUpdate','taskComplete','taskArchive','taskReopen'].includes(action))names.push('taskId','version');
  if(action==='taskCreate'||action==='taskUpdate')names.push('fields','epoch','memberEpoch');
  if(action==='taskComplete')names.push('epoch','memberEpoch');
- if(Object.keys(value).sort().join(',')!==names.sort().join(',')||['taskId','after','seriesId'].some(k=>k in value&&!uuid(value[k]))||['version','epoch','memberEpoch'].some(k=>k in value&&!(action==='sessionSave'&&k==='version')&&!version(value[k])))throw new WorkspaceError('invalid');
+ if(Object.keys(value).sort().join(',')!==names.sort().join(',')||['taskId','after','seriesId'].some(k=>k in value&&!uuid(value[k]))||['version','epoch','memberEpoch'].some(k=>k in value&&!((action==='sessionSave'||action==='automationSave')&&k==='version')&&!version(value[k])))throw new WorkspaceError('invalid');
+ if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
+ if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
+ if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');
+ if(action==='automationState'&&(!uuid(value.ruleId)||!['active','paused','archived'].includes(String(value.state))))throw new WorkspaceError('invalid');
  if(action==='workspaceChanges'&&value.cursor!==null&&!uuid(value.cursor))throw new WorkspaceError('invalid');
  if(action==='sessionSave'&&!validSessionSave(value))throw new WorkspaceError('invalid');
  if((action==='sessionRead'||action==='sessionDelete'||action==='sessionNote')&&!uuid(value.sessionId))throw new WorkspaceError('invalid');
@@ -104,7 +113,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
   if(!text(value.name,120)||typeof value.timeZone!=='string'||value.timeZone.length>100||!/^[A-Za-z_+-]+(?:\/[A-Za-z0-9_+-]+)*$/.test(value.timeZone))throw new WorkspaceError('invalid');
   try{new Intl.DateTimeFormat('en',{timeZone:value.timeZone});}catch{throw new WorkspaceError('invalid');}
  }
- if('fields'in value&&action!=='sessionSave'){const f=value.fields;
+ if('fields'in value&&action!=='sessionSave'&&action!=='automationSave'&&action!=='automationPreview'){const f=value.fields;
   if(!record(f)||Object.keys(f).sort().join(',')!=='assignment,description,dueAt,priority,title'||!text(f.title,120)||!text(f.description,1000,true,true)||!['low','normal','high'].includes(String(f.priority))||!['self','unassigned'].includes(String(f.assignment))||
    (f.dueAt!==null&&(typeof f.dueAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(f.dueAt)||(!Number.isFinite(Date.parse(f.dueAt))||new Date(f.dueAt).toISOString()!==(f.dueAt.includes('.')?f.dueAt:f.dueAt.replace('Z','.000Z'))))))throw new WorkspaceError('invalid');
  }
