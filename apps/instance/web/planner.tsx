@@ -3,6 +3,7 @@ import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js'
 import {calendarMarkKind,type CalendarMarkKind,type Planner,type PlannerItem,type PlannerKind} from '../../../packages/auth/workspace.js';
 import {Icon} from './navigation.js';
 import {SessionDetail,SessionEditor} from './play-sessions.js';
+import {PlanAlert} from './plans.js';
 
 // Planner (docs/PLANNER.md): everything with a date for one person, read-only. Dates are local
 // calendar days in the dynamic's time zone; the server limits a request to 42 days.
@@ -110,14 +111,16 @@ export function PlannerView({householdId,csrfToken,language,format,timeZone,relo
  const [sessionOpen,setSessionOpen]=useState<string>();
  // Play sessions open here, in the calendar; everything else goes to its own section.
  const open=(item:PlannerItem)=>{if(item.kind==='session')setSessionOpen(item.id);else onOpen(plannerTarget(item,self));};
- // Own one-off tasks in your own calendar, and tasks you gave in the calendar of the person who has them.
+ // Own one-off tasks, sessions and one-time rituals or check-ins in your own calendar, and tasks you gave in the
+ // calendar of the person who has them.
  const mover:Mover={today,dragging,drag:setDragging,
-  can:item=>!item.projected&&!!item.at&&!['done','declined','cancelled','archived'].includes(item.state)&&(item.kind==='task'?self:item.kind==='session'?self&&item.state==='planned':item.kind==='partnerTask'&&!self),
+  can:item=>(item.kind==='ritual'||item.kind==='checkin')?self&&item.state==='once':
+   !item.projected&&!!item.at&&!['done','declined','cancelled','archived'].includes(item.state)&&(item.kind==='task'?self:item.kind==='session'?self&&item.state==='planned':item.kind==='partnerTask'&&!self),
   to:(item,day)=>{if(day===item.day)return;setMoveMessage(undefined);
-   void fetch('/api/households/'+householdId+'/planner/move',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({kind:item.kind,itemId:item.id,day,timeZone})})
+   void fetch('/api/households/'+householdId+'/planner/move',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({kind:item.kind==='ritual'||item.kind==='checkin'?'routine':item.kind,itemId:item.id,day,timeZone})})
     .then(async r=>{if(r.ok){setMoveMessage('planner.moved');setTick(v=>v+1);return;}
      const key=((await r.json().catch(()=>({}))) as {messageKey?:string}).messageKey;
-     setMoveMessage(key==='workspace.horizon'||key==='workspace.paused'?key:'planner.moveFailed');})
+     setMoveMessage(key==='workspace.horizon'||key==='workspace.capacity'||key==='workspace.paused'?key:'planner.moveFailed');})
     .catch(()=>setMoveMessage('planner.moveFailed'));}};
  const anyMovable=(data?.items??[]).some(mover.can);
  const toggle=self?(item:PlannerItem)=>{const next=!item.hidden;setMarkError(false);setMarks(m=>({...m,[item.id]:next}));
@@ -151,7 +154,7 @@ export function PlannerView({householdId,csrfToken,language,format,timeZone,relo
    onClose={()=>setSessionOpen(undefined)} onChanged={()=>setTick(v=>v+1)}/>}
   {failed&&<p role="alert">{t('planner.failed')}</p>}
   {markError&&<p role="alert">{t('calendar.failed')}</p>}
-  {moveMessage&&<p role={moveMessage==='planner.moved'?'status':'alert'}>{t(moveMessage)}</p>}
+  {moveMessage&&(moveMessage==='planner.moved'?<p role="status">{t(moveMessage)}</p>:<PlanAlert error={moveMessage} householdId={householdId} language={language}/>)}
   {anyMovable&&<p className="muted planner-hint">{t('planner.moveHint')}</p>}
   {loading&&!data&&<p role="status">{t('portal.loading')}</p>}
   {data&&mode!=='month'&&<>

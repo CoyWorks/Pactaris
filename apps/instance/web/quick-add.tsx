@@ -4,6 +4,7 @@ import React,{useRef,useState} from 'react';
 import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js';
 import type {RoutineDetail} from '../../../packages/auth/routines.js';
 import {Icon} from './navigation.js';
+import {PlanAlert} from './plans.js';
 export type QuickKind='task'|'habit'|'note';
 type Outcome={ok:true;data:Record<string,unknown>}|{ok:false;key:MessageKey;unknown:boolean};
 const known:MessageKey[]=['workspace.invalid','workspace.denied','workspace.conflict','workspace.capacity','workspace.horizon','workspace.paused','routines.invalid','routines.denied','routines.capacity','routines.horizon','routines.conflict','routines.paused','library.invalid','library.denied','library.conflict','errors.rateLimited','errors.request'];
@@ -66,7 +67,7 @@ export function QuickAdd({kind,householdId,csrfToken,language,timeZone,safety,on
   </>}
   {kind!=='note'&&<CalendarPrivacyField language={language} checked={hide} disabled={busy} onChange={edit(setHide)}/>}
   {kind==='note'&&<label>{t('library.body')}<textarea maxLength={2000} disabled={busy} value={body} onChange={e=>edit(setBody)(e.target.value)}/></label>}
-  {error&&<p role="alert">{t(error)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
   <button type="submit" disabled={busy||!title.trim()}>{t(busy?'onboarding.saving':retry?'onboarding.retry':kind==='task'?'workspace.saveTask':kind==='habit'?'quick.saveHabit':'quick.saveNote')}</button>
   <button type="button" className="link-button" onClick={onMore}>{t('quick.moreOptions')}<Icon name="chevron"/></button>
  </form>;

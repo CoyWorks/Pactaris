@@ -1680,6 +1680,21 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
    assert.equal(farRoutine.status,409,JSON.stringify(farRoutine.data));assert.equal(farRoutine.data.code,'routines_horizon');
    const activate=async(id:string)=>{const d=await detail(id);assert.equal((await post('routineActivate',{routineId:id,version:d.version,epoch:d.epoch,memberEpoch:d.memberEpoch})).status,200);return detail(id);};
    const record=(d:any,input:Record<string,unknown>={})=>post('progressRecord',{routineId:d.routineId,version:d.version,revision:d.revision,epoch:d.epoch,memberEpoch:d.memberEpoch,occurredAt:null,entry,...input});
+   // A one-time ritual or check-in moves in the calendar to another day, by its writer, as a new revision.
+   const today=new Date().toISOString().slice(0,10),plusDays=(n:number)=>new Date(Date.parse(today+'T00:00:00Z')+n*86400_000).toISOString().slice(0,10);
+   const movable=await make('checkin',{target:1,timeZone:'UTC',period:'once',date:plusDays(1),responseType:'rating'}),movableBefore=await activate(movable);
+   const calendarItem=async()=>(await api(base+'/planner?from='+today+'&days=7&timeZone=UTC','GET',undefined,session)).data.planner.items.find((x:any)=>x.id===movable);
+   assert.equal((await calendarItem()).state,'once');assert.equal((await calendarItem()).day,plusDays(1));
+   const moveRoutine=(id:string,day:string,actor=session)=>api(base+'/planner/move','POST',{kind:'routine',itemId:id,day,timeZone:'UTC'},actor);
+   const movedRoutine=await moveRoutine(movable,plusDays(3));assert.equal(movedRoutine.status,204,JSON.stringify(movedRoutine.data));
+   const movedItem=await calendarItem();assert.equal(movedItem.day,plusDays(3));
+   const movableAfter=await detail(movable);assert.equal(movableAfter.state,'active');assert.equal(Number(movableAfter.revision),Number(movableBefore.revision)+1);
+   // Once a response is recorded the day has happened; repeating routines do not move.
+   assert.equal((await moveRoutine(movable,today)).status,204);
+   const movedRecord=await record(await detail(movable),{entry:{...entry,rating:3}});assert.equal(movedRecord.status,200,JSON.stringify(movedRecord.data));
+   assert.equal((await moveRoutine(movable,plusDays(4))).status,409);
+   const daily=await make('checkin',{target:1,timeZone:'UTC',responseType:'rating'});await activate(daily);
+   assert.equal((await moveRoutine(daily,plusDays(2))).status,409);
    const nowDay=Number((await db.owner.query("SELECT extract(isodow from now() AT TIME ZONE 'Europe/Amsterdam')::integer AS day")).rows[0].day);
    const selectedDays=[1,2,3,4,5,6,7].filter(day=>day!==nowDay);
    const selective=await make('habit',{weekdays:selectedDays});let selectiveDetail=await activate(selective);
@@ -1742,6 +1757,8 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
    const once=await make('checkin',{target:1,timeZone:'UTC',period:'once',date:yesterday.slice(0,10),responseType:'rating'}),one=await activate(once);
    assert.equal((await record(one,{entry:{...entry,rating:4}})).status,400);assert.equal((await record(one,{occurredAt:yesterday,entry:{...entry,rating:4}})).status,200);
    assert.equal((await detail(once)).entries[0].rating,4);
+   // Moving is a change: the stopped dynamic and the personal pause block it.
+   assert.equal((await moveRoutine(movable,plusDays(4))).data.code,'workspace_paused');
    const boolean=await make('checkin',{target:1,responseType:'boolean'}),yesno=await activate(boolean);assert.equal((await record(yesno,{entry:{...entry,confirmed:false}})).status,200);assert.equal((await detail(boolean)).entries[0].confirmed,false);
    // Another household administrator cannot read or change private definitions/responses.
    const peer=await store.account('https://idp.fixture.invalid/','routine-peer','Routine peer'),peerSession=randomBytes(32).toString('base64url'),peerMember=randomUUID();
@@ -2196,6 +2213,25 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      const writerRow=exported.records.find((x:any)=>x.role==='writer'&&x.session.id===sessionOp);assert.ok(writerRow);assert.equal(writerRow.session.preparation,'Safeword red. Check in halfway.');
      assert.ok(!JSON.stringify(exported).includes('water and a blanket'));
      assert.equal((await db.owner.query("SELECT pactaris.account_export_page($1,$2,'tasks',NULL,4) AS r",[place.instanceId,A.account.id])).rows[0].r.section,'tasks');
+     // Reminders: an hour before, a notice without content for the writer and each linked member who may view it.
+     const relinkVersion=(await ws(A,'sessionRead',{sessionId:sessionOp})).data.session.version;
+     assert.equal((await ws(A,'sessionSave',{sessionId:sessionOp,version:relinkVersion,fields:sessionFields,members:[{membershipId:D.member,canEdit:false}]})).status,200);
+     await db.owner.query("UPDATE pactaris.play_sessions SET starts_at=now()+interval '30 minutes' WHERE household_id=$1 AND id=$2",[home.householdId,sessionOp]);
+     const sessionNotices=async(member:string)=>(await db.owner.query("SELECT actor_id FROM pactaris.member_notices WHERE household_id=$1 AND recipient_id=$2 AND kind='session' AND resource_id=$3",[home.householdId,member,sessionOp])).rows;
+     assert.equal((await db.pool.query('SELECT pactaris.run_session_reminders($1) AS processed',[place.instanceId])).rows[0].processed,true);
+     assert.equal((await sessionNotices(A.member)).length,1);assert.equal((await sessionNotices(D.member)).length,1);assert.equal((await sessionNotices(B.member)).length,0);
+     assert.equal((await sessionNotices(D.member))[0].actor_id,null);
+     assert.equal((await db.pool.query('SELECT pactaris.run_session_reminders($1) AS processed',[place.instanceId])).rows[0].processed,false);
+     const subNotices=await api(base+'/exchange/notices','GET',undefined,D.session);assert.equal(subNotices.status,200,subNotices.body);
+     assert.ok(subNotices.data.notices.some((n:any)=>n.kind==='session'&&n.resourceId===sessionOp));
+     // A new time is due for a reminder again; a member who was unlinked no longer sees the old notice.
+     await db.owner.query("UPDATE pactaris.play_sessions SET starts_at=now()+interval '45 minutes' WHERE household_id=$1 AND id=$2",[home.householdId,sessionOp]);
+     assert.equal((await db.owner.query('SELECT reminded_at FROM pactaris.play_sessions WHERE household_id=$1 AND id=$2',[home.householdId,sessionOp])).rows[0].reminded_at,null);
+     const unlinkVersion=(await ws(A,'sessionRead',{sessionId:sessionOp})).data.session.version;
+     assert.equal((await ws(A,'sessionSave',{sessionId:sessionOp,version:unlinkVersion,fields:{...sessionFields,startsAt:new Date(Date.now()+45*60_000).toISOString()},members:[]})).status,200);
+     assert.ok(!(await api(base+'/exchange/notices','GET',undefined,D.session)).data.notices.some((n:any)=>n.kind==='session'));
+     assert.equal((await db.pool.query('SELECT pactaris.run_session_reminders($1) AS processed',[place.instanceId])).rows[0].processed,true);
+     assert.equal((await sessionNotices(A.member)).length,2);assert.equal((await sessionNotices(D.member)).length,1);
      assert.equal((await ws(D,'sessionDelete',{sessionId:sessionOp})).status,404);
      assert.equal((await ws(A,'sessionDelete',{sessionId:sessionOp})).status,200);
      assert.equal((await ws(A,'sessionRead',{sessionId:sessionOp})).status,404);

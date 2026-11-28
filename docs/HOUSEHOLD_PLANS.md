@@ -110,6 +110,8 @@ The values live in `packages/auth/plans.ts`.
   - **While paused,** an item cannot be edited or resumed. Ending, archiving, stopping, breaks and unlisting always work. New items still count the paused ones, so nothing new is added while anything is paused.
   - **Choosing.** Settings → Plan → *Paused by the plan* lets the person responsible swap one paused item for an active one (`POST /plan/swap`). That is the Dom who set a series, habit or shop listing, or the person for their own personal series and routines. The household owner does not choose for others: personal items are private, and Dom-set items belong to that Dom.
   - Pausing raises the existing capacity messages, which now mention that an item can be paused by the plan.
+  - **In the normal lists** the person responsible sees a *Paused by the plan* label beside a paused item: the Dom in a sub's habits, the Dom's series and the shop, the person in their own scheduled tasks and routines. The labels come from the same list as Settings → Plan (`GET /plan/frozen`), so they appear only where someone can act. Others see the item's ordinary paused state.
+  - Capacity and horizon messages in the app end with a link to Settings → Plan (`PlanAlert` in `apps/instance/web/plans.tsx`).
 - **Always free:** safety, consent, privacy, export, leaving and deletion.
 
 ## Delivery to the Instance

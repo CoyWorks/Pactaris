@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {WholeNumber} from './whole-number.js';
+import {Link} from './navigation.js';
 import {createTranslator,formatTime,type MessageKey} from '../../../packages/i18n/index.js';
 
 // Household plans (docs/HOUSEHOLD_PLANS.md). Every member sees the level, until when, its monthly price,
@@ -102,6 +103,34 @@ export function PlanPanel({householdId,csrfToken,language,format,timeZone}:{hous
   <h4>{t('plan.historyTitle')}</h4>
   <History plan={plan} language={language} format={format} timeZone={timeZone}/>
  </section>;
+}
+
+// Paused-by-the-plan labels in the normal lists. The list of frozen items is the same one Settings → Plan shows:
+// only the person responsible for an item (the Dom for what they gave, the person for their own) sees it, so a
+// label appears exactly where someone can act on it. One request per dynamic per half minute, shared by lists.
+const frozenCache=new Map<string,{at:number;ids:Promise<Set<string>>}>();
+function frozenIds(householdId:string){
+ const cached=frozenCache.get(householdId);
+ if(cached&&Date.now()-cached.at<30000)return cached.ids;
+ const ids=fetch('/api/households/'+householdId+'/plan/frozen',{cache:'no-store'})
+  .then(r=>r.ok?r.json() as Promise<FrozenGroup[]>:[]).then(groups=>new Set(groups.flatMap(g=>g.items.filter(i=>i.frozen).map(i=>i.id)))).catch(()=>new Set<string>());
+ frozenCache.set(householdId,{at:Date.now(),ids});
+ return ids;
+}
+/** The IDs of items in this dynamic that the plan has paused and that the viewer is responsible for. */
+export function usePlanFrozen(householdId:string,reload?:unknown){
+ const [ids,setIds]=useState<Set<string>>(()=>new Set());
+ useEffect(()=>{let live=true;void frozenIds(householdId).then(v=>{if(live)setIds(v);});return()=>{live=false;};},[householdId,reload]);
+ return ids;
+}
+/** A small label beside an item that the plan has paused. */
+export function PlanPaused({language}:{language:string}){
+ return <span className="plan-paused">{createTranslator(language)('plan.pausedLabel')}</span>;
+}
+/** An error message; a plan limit or the plan horizon also links to Settings → Plan. */
+export function PlanAlert({error,householdId,language}:{error:MessageKey;householdId:string;language:string}){
+ const t=createTranslator(language),plan=/\.(capacity|horizon)$/.test(error);
+ return <p role="alert">{t(error)}{plan&&<> <Link to={'/households/'+householdId+'?view=settings'}>{t('plan.openSettings')}</Link></>}</p>;
 }
 
 type FrozenGroup={kind:'series'|'habit'|'routine'|'shop';personId:string|null;personName:string|null;limit:number;items:{id:string;title:string;frozen:boolean}[]};

@@ -4,6 +4,7 @@ import type {AuthorityResult,ShopFields,ShopItem,ShopOffer} from '../../../packa
 import {Hint,Layer} from './navigation.js';
 import {Skeleton} from './today-habits.js';
 import {authoritySend} from './authority.js';
+import {PlanAlert,PlanPaused,usePlanFrozen} from './plans.js';
 type Session={csrfToken:string};
 export type Shop=Pick<AuthorityResult,'balance'|'canSpend'|'pointsEnabled'|'offers'|'items'|'requests'|'purchases'>;
 /** Rewards you can buy, your own rewards and punishments, and purchases waiting for you. */
@@ -30,6 +31,7 @@ type Editor={item?:ShopItem;fields:ShopFields;listed:boolean;autoGrant:boolean;w
 export function ShopView({householdId,session,language,format,timeZone,isDom,onChanged}:{householdId:string;session:Session;language:string;format:string;timeZone:string;isDom:boolean;onChanged:()=>void}){
  const t=createTranslator(language),[reload,setReload]=useState(0),{data,failed}=useShop(householdId,reload),number=new Intl.NumberFormat(format);
  const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[notice,setNotice]=useState<MessageKey>(),[confirm,setConfirm]=useState<string>(),[editor,setEditor]=useState<Editor>();
+ const frozen=usePlanFrozen(householdId,reload);
  const operation=useRef<{key:string;id:string}|undefined>(undefined);
  async function run(action:string,body:Record<string,unknown>,done:MessageKey,module:'authority'|'catalog'='authority'){
   if(busy)return;setBusy(true);setError(undefined);setNotice(undefined);
@@ -52,7 +54,7 @@ export function ShopView({householdId,session,language,format,timeZone,isDom,onC
  const blocked=(offer:ShopOffer)=>!data.canSpend?'shop.spendingOff':offer.points>balance?'shop.notEnough':offer.weeklyLimit!==null&&offer.usedThisWeek>=offer.weeklyLimit?'shop.limitReached':undefined;
  const open=(item?:ShopItem,kind:ShopFields['kind']='reward')=>setEditor(item?{item,fields:{kind:item.kind,title:item.title,description:item.description,points:item.points},listed:item.listed,autoGrant:item.autoGrant,weeklyLimit:item.weeklyLimit}
   :{fields:{kind,title:'',description:'',points:kind==='reward'?10:0},listed:kind==='reward',autoGrant:false,weeklyLimit:null});
- const status=<>{error&&<p role="alert">{t(error)}</p>}{notice&&<p role="status">{t(notice)}</p>}</>;
+ const status=<>{error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}</>;
  return <section className="plain">
   {!editor&&status}
   {(offers.length>0||purchases.length>0||!isDom)&&<>
@@ -79,7 +81,7 @@ export function ShopView({householdId,session,language,format,timeZone,isDom,onC
   {(isDom||mine.length>0)&&<>
    <h3>{t('shop.yourRewards')}</h3><Hint label={t('hint.more')}>{t('shop.rewardsHelp')}</Hint>
    {data.pointsEnabled===false&&<p className="muted">{t('workspace.pointsDisabled')}</p>}
-   <ItemList items={rewards} language={language} format={format} onOpen={item=>open(item)}/>
+   <ItemList items={rewards} language={language} format={format} frozen={frozen} onOpen={item=>open(item)}/>
    <button type="button" className="secondary" disabled={busy} onClick={()=>open(undefined,'reward')}>{t('shop.addReward')}</button>
    <h3>{t('shop.yourPunishments')}</h3><Hint label={t('hint.more')}>{t('shop.punishmentsHelp')}</Hint>
    <ItemList items={punishments} language={language} format={format} onOpen={item=>open(item)}/>
@@ -104,10 +106,10 @@ export function ShopView({householdId,session,language,format,timeZone,isDom,onC
   </Layer>}
  </section>;
 }
-function ItemList({items,language,format,onOpen}:{items:ShopItem[];language:string;format:string;onOpen:(item:ShopItem)=>void}){
+function ItemList({items,language,format,onOpen,frozen}:{items:ShopItem[];language:string;format:string;onOpen:(item:ShopItem)=>void;frozen?:Set<string>}){
  const t=createTranslator(language),number=new Intl.NumberFormat(format);
  if(!items.length)return <p className="muted">{t('shop.none')}</p>;
- return <ul className="menu">{items.map(item=><li key={item.itemId}><button type="button" onClick={()=>onOpen(item)}><span className="grow"><span>{item.title}</span>
+ return <ul className="menu">{items.map(item=><li key={item.itemId}><button type="button" onClick={()=>onOpen(item)}><span className="grow"><span>{item.title}{frozen?.has(item.itemId)&&<PlanPaused language={language}/>}</span>
   {item.kind==='reward'&&<span className="muted">{[t('shop.cost',{points:number.format(item.points)}),t(item.listed?'shop.inShop':'shop.notInShop'),item.listed&&item.autoGrant&&t('shop.instant'),item.listed&&item.weeklyLimit!==null&&t('shop.perWeek',{limit:String(item.weeklyLimit)})].filter(Boolean).join(t('catalog.separator'))}</span>}
   {item.kind==='consequence'&&item.description&&<span className="muted">{item.description}</span>}</span></button></li>)}</ul>;
 }

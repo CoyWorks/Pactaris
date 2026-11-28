@@ -4,6 +4,7 @@ import {createTranslator,formatTime,type MessageKey} from '../../../packages/i18
 import type {AuthorityLink,AuthorityPower,AuthorityResult,AuthorityTransfer} from '../../../packages/auth/authority.js';
 import {Hint,Icon,Layer} from './navigation.js';
 import {Skeleton} from './today-habits.js';
+import {PlanAlert} from './plans.js';
 type Session={csrfToken:string};
 const errors:MessageKey[]=['authority.invalid','authority.denied','authority.conflict','authority.paused','authority.capacity','authority.horizon','authority.unavailable','errors.rateLimited','errors.request'];
 const errorKey=(value:unknown):MessageKey=>errors.includes(value as MessageKey)?value as MessageKey:'authority.unavailable';
@@ -57,7 +58,7 @@ function LinkPage({link,data,householdId,session,language,format,timeZone,onClos
  return <Layer title={title||t('authority.newMember')} backLabel={t('nav.back')} onClose={onClose}>
   <p className="muted">{[usedLabel?undefined:link.label,t(link.role==='dom'?'authority.youAreDom':link.role==='sub'?'authority.youAreSub':'authority.viewOnly'),t(stateKey(link)),link.isPrimary&&t('authority.primary')].filter(Boolean).join(t('catalog.separator'))}</p>
   {link.state==='active'&&link.role==='dom'&&<p className="muted">{t(link.isPrimary?'authority.primaryHelp':link.legacy?'authority.legacyHelp':'authority.secondaryHelp')}</p>}
-  {error&&<p role="alert">{t(error)}</p>}
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
   {link.role==='sub'&&link.state==='invited'&&<div className="notice" role="group"><p>{t('authority.acceptNotice')}</p>
    <div className="workspace-actions"><button type="button" disabled={busy} onClick={()=>{void run('linkAccept',{linkId:link.linkId,version:link.version});}}>{t('authority.accept')}</button>
    <button type="button" className="secondary" disabled={busy} onClick={()=>{void run('linkDecline',{linkId:link.linkId,version:link.version});}}>{t('exchange.decline')}</button></div></div>}
@@ -107,7 +108,7 @@ function InvitePage({data,householdId,session,language,onClose,onChanged}:{data:
   {!candidates.length?<p>{t('authority.noCandidates')}</p>:<form className="quick-form" onSubmit={e=>{e.preventDefault();if(sub)void run('linkInvite',{subId:sub,label:label.trim()},'authority.invitedNotice');}}>
    <label>{t('authority.sub')}<select required disabled={busy} value={sub} onChange={e=>setSub(e.target.value)}><option value="">{t('authority.choose')}</option>{candidates.map(m=><option key={m.membershipId} value={m.membershipId}>{m.name||t('partner.unnamed')}</option>)}</select></label>
    <label>{t('authority.label')}<input maxLength={80} autoComplete="off" disabled={busy} value={label} onChange={e=>setLabel(e.target.value)}/></label>
-   {error&&<p role="alert">{t(error)}</p>}
+   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
    <button type="submit" disabled={busy||!sub}>{t('authority.sendInvite')}</button>
   </form>}
  </Layer>;
@@ -139,7 +140,7 @@ export function AuthorityView({householdId,session,language,format,timeZone,data
  const ranked=(data.members??[]).filter(m=>m.rank!==null).sort((a,b)=>(a.rank??0)-(b.rank??0)||a.name.localeCompare(b.name));
  return <section className="plain">
   <Hint label={t('hint.more')}>{t('authority.help')}</Hint>
-  {notice&&<p role="status">{t(notice)}</p>}{error&&<p role="alert">{t(error)}</p>}
+  {notice&&<p role="status">{t(notice)}</p>}{error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
   {!!(data.transfers??[]).length&&<><h2 className="group-title">{t('authority.transfers')}</h2><ul className="menu">{(data.transfers??[]).map(x=><TransferRow key={x.transferId} transfer={x} householdId={householdId} session={session} language={language} onChanged={done}/>)}</ul></>}
   <div className="workspace-actions"><button type="button" onClick={()=>{setNotice(undefined);setInviting(true);}}><Icon name="plus"/>{t('authority.invite')}</button></div>
   <h2 className="group-title">{t('authority.yourSubs')}</h2>
@@ -188,7 +189,7 @@ export function OutcomeActions({power,name,householdId,session,language,onChange
      <label><input type="radio" name="sign" checked={sign===-1} onChange={()=>setSign(-1)}/>{t('authority.take')}</label></fieldset>
     <label>{t('authority.amount')}<input type="number" inputMode="numeric" min={1} max={10000} required disabled={busy} value={amount} onChange={e=>setAmount(Number(e.target.value))}/></label>
     <label>{t('authority.reasonOptional')}<input maxLength={200} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/></label>
-    {error&&<p role="alert">{t(error)}</p>}
+    {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
     <button type="submit" disabled={busy||!(amount>=1)}>{t('authority.savePoints')}</button>
    </form>
   </Layer>}
@@ -198,7 +199,7 @@ export function OutcomeActions({power,name,householdId,session,language,onChange
     <label>{t('library.title')}<input required maxLength={120} disabled={busy} value={title} onChange={e=>setTitle(e.target.value)}/></label>
     <label>{t('library.body')}<textarea maxLength={500} disabled={busy} value={description} onChange={e=>setDescription(e.target.value)}/></label>
     <p className="muted">{t('authority.punishmentHelp')}</p>
-    {error&&<p role="alert">{t(error)}</p>}
+    {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
     <button type="submit" disabled={busy||!title.trim()}>{t('authority.givePunishment')}</button>
    </form>
   </Layer>}
