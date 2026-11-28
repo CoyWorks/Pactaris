@@ -69,6 +69,7 @@ const paths={
  dynamic:<><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c2.8 0 5 2.2 5 5"/></>,
  shield:<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>,
  plus:<path d="M12 5v14M5 12h14"/>,
+ minus:<path d="M5 12h14"/>,
  close:<path d="M6 6l12 12M18 6L6 18"/>,
  back:<path d="M15 6l-6 6 6 6"/>,
  chevron:<path d="M9 6l6 6-6 6"/>,

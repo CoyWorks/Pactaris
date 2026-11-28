@@ -35,6 +35,7 @@ Owner decision, 21 November 2026: a task is approved by several people ranked ab
 ## Direct outcomes
 
 - **Points:** someone with points-and-punishments authority adds or removes points with an optional reason. The balance never shows below zero.
+  - **Quick points** (owner request, 28 November 2026): the person card under People shows the balance between a − and a + button, as on a profile in Obedience. Each tap is one point. Taps within 1.5 seconds are combined into one adjustment without a reason (one record and one notice), sent after the pause or when the card closes. The *Points* button still allows a larger amount with a reason.
 - **Punishment:** creates an ordinary shared task assigned directly to the sub, with the usual inbox notice. It can be linked to a breach record.
 - **Breach record** (see [DYNAMIC_EXCHANGES.md](DYNAMIC_EXCHANGES.md)): recorded at once and shown to the sub; there is nothing to confirm.
 
