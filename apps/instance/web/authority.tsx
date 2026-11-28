@@ -173,6 +173,37 @@ export function InviteRows({data,householdId,session,language,format,timeZone,on
   {pendingTransfers(data).map(x=><TransferRow key={x.transferId} transfer={x} householdId={householdId} session={session} language={language} onChanged={onChanged}/>)}
   {open&&data&&<LinkPage link={open} data={data} householdId={householdId} session={session} language={language} format={format} timeZone={timeZone} onClose={()=>setOpenId(undefined)} onChanged={notice=>{setOpenId(undefined);onChanged(notice);}}/>}</>;
 }
+/** Quick points: − and + beside the balance, as on a profile in Obedience. Taps within a moment are combined
+ *  into one adjustment (one record and one notice), sent after a short pause or when the card closes. */
+export function PointsStepper({power,name,householdId,session,language,format,onChanged}:{power:AuthorityPower;name:string;householdId:string;session:Session;language:string;format:string;onChanged:(notice:MessageKey)=>void}){
+ const t=createTranslator(language),number=new Intl.NumberFormat(format);
+ const [pending,setPending]=useState(0),[sent,setSent]=useState(0),[error,setError]=useState<MessageKey>();
+ const pendingRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>>(undefined),live=useRef(true);
+ // A sent change stays in the shown balance until the reloaded balance includes it.
+ useEffect(()=>{setSent(0);},[power.points]);
+ async function flush(){
+  clearTimeout(timer.current);const delta=pendingRef.current;if(!delta)return;
+  pendingRef.current=0;if(live.current){setPending(0);setSent(v=>v+delta);}
+  const result=await authoritySend(householdId,session,'pointsAdjust',{operationId:crypto.randomUUID(),subjectId:power.membershipId,points:delta,reason:''});
+  if(!live.current)return;
+  if(result.ok)onChanged('authority.pointsSaved');else{setSent(v=>v-delta);setError(result.key);}
+ }
+ useEffect(()=>{live.current=true;return()=>{live.current=false;void flush();};},[]);
+ function step(by:1|-1){
+  if(Math.abs(pendingRef.current+by)>10000)return;
+  setError(undefined);pendingRef.current+=by;setPending(pendingRef.current);
+  clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush();},1500);
+ }
+ if(!power.outcomes)return null;
+ const sum=BigInt(power.points)+BigInt(sent+pending),shown=sum<0n?0n:sum,who=name||t('partner.unnamed');
+ return <div className="points-stepper">
+  <button type="button" className="icon-button" aria-label={t('authority.takeOne',{name:who})} onClick={()=>step(-1)}><Icon name="minus"/></button>
+  <span className="points-total" aria-live="polite"><strong>{number.format(shown)}</strong><span className="muted">{t('authority.pointsUnit')}</span>
+   {pending!==0&&<span className="muted points-pending">{t(pending>0?'authority.pendingGive':'authority.pendingTake',{count:String(Math.abs(pending))})}</span>}</span>
+  <button type="button" className="icon-button" aria-label={t('authority.giveOne',{name:who})} onClick={()=>step(1)}><Icon name="plus"/></button>
+  {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
+ </div>;
+}
 /** Points and punishments for someone you hold authority over. */
 export function OutcomeActions({power,name,householdId,session,language,onChanged}:{power:AuthorityPower;name:string;householdId:string;session:Session;language:string;onChanged:(notice:MessageKey)=>void}){
  const t=createTranslator(language),[mode,setMode]=useState<'points'|'punishment'>(),{busy,error,run}=useCommand(householdId,session,notice=>{setMode(undefined);onChanged(notice);});

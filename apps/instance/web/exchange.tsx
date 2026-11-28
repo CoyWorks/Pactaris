@@ -8,7 +8,7 @@ import type {PartnerSummary} from '../../../packages/auth/partner.js';
 import {Hint,Icon,Layer} from './navigation.js';
 import {Skeleton} from './today-habits.js';
 import type {AuthorityResult} from '../../../packages/auth/authority.js';
-import {InviteRows,OutcomeActions,authoritySend,pendingInvites,pendingTransfers} from './authority.js';
+import {InviteRows,OutcomeActions,PointsStepper,authoritySend,pendingInvites,pendingTransfers} from './authority.js';
 import {PersonHabits} from './assigned-habits.js';
 import type {AssignedHabit} from '../../../packages/auth/authority.js';
 import {PlanAlert} from './plans.js';
@@ -193,7 +193,8 @@ export function Overview({householdId,session,language,format,timeZone,data,auth
   const review=theirs.filter(task=>task.state==='submitted'),overdue=theirs.filter(task=>task.dueAt&&Date.parse(task.dueAt)<now&&!['done','declined','cancelled','submitted'].includes(task.state));
   const asks=waiting.filter(item=>item.counterpartId===person.membershipId);
   return <div className="person-card" key={person.membershipId}>
-   <div className="dynamic-card"><span className="badge-letter" aria-hidden="true">{(person.name||'?').slice(0,1).toUpperCase()}</span><span className="grow"><strong>{person.name||t('partner.unnamed')}</strong><span className="muted">{[person.rank!==null&&t('authority.rankNumber',{rank:String(person.rank)}),person.power.outcomes&&t('authority.pointsBalance',{points:person.power.points})].filter(Boolean).join(t('catalog.separator'))}</span></span></div>
+   <div className="dynamic-card"><span className="badge-letter" aria-hidden="true">{(person.name||'?').slice(0,1).toUpperCase()}</span><span className="grow"><strong>{person.name||t('partner.unnamed')}</strong><span className="muted">{[person.rank!==null&&t('authority.rankNumber',{rank:String(person.rank)})].filter(Boolean).join(t('catalog.separator'))}</span></span></div>
+   <PointsStepper power={person.power} name={person.name} householdId={householdId} session={session} language={language} format={format} onChanged={onChanged}/>
    <div className="workspace-stats"><div><strong>{asks.length}</strong><span>{t('overview.waiting')}</span></div><div><strong>{review.length}</strong><span>{t('overview.toReview')}</span></div><div><strong>{overdue.length}</strong><span>{t('overview.overdue')}</span></div></div>
    {!!(asks.length||review.length||overdue.length)&&<ul className="menu">
     {asks.map(item=><Row key={item.id} item={item} language={language} format={format} timeZone={timeZone} onOpen={()=>setOpenId(item.id)}/>)}
