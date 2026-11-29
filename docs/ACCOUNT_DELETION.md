@@ -45,3 +45,4 @@ The gateway records an acknowledgement per Instance. Unavailable Instances are r
 Migrations `instance/0034_account_erasure` and `gateway/0019_account_deletion` are additive. No new configuration is needed.
 
 - Play sessions (0075): see [PLAY_SESSIONS.md](PLAY_SESSIONS.md#export-and-deletion).
+- Automation rules (0077): rules the person wrote, rules about them, their runs and the events about them are removed ([AUTOMATION.md](AUTOMATION.md)).

@@ -12,7 +12,7 @@ export function privateAddress(address:string):boolean {
 }
 export type HouseholdSummary={id:string;name:string;membershipId?:string};
 export interface HouseholdClient { summary(accountId:string,placement:Placement):Promise<HouseholdSummary|undefined>; }
-export async function privateResponse(placement:Placement,path:string,token:string,body?:string,responseLimit:16384|65536=16384):Promise<{status:number;data:unknown}> {
+export async function privateResponse(placement:Placement,path:string,token:string,body?:string,responseLimit:16384|65536|262144=16384):Promise<{status:number;data:unknown}> {
   const endpoint=new URL(placement.endpoint);
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||endpoint.pathname!=='/'||!placement.tlsServerName)throw Error('routing.endpoint');
   const host=endpoint.hostname.replace(/^\[|\]$/g,'');
@@ -270,11 +270,11 @@ export class PrivateWorkspaceClient{
   const {WorkspaceError,validPointsSettings,workspaceInput}=await import('../auth/workspace.js');
   try{
    if(!uuid(input.operationId))throw new WorkspaceError('invalid');const body=JSON.stringify(input);if(Buffer.byteLength(body)>4096)throw new WorkspaceError('invalid');
-   const token=await this.signer.signCommand(accountId,placement.householdId,placement.instanceId,action,input.operationId,body),response=await privateResponse(placement,commandPath(placement.householdId,action),token,body,action==='sessionRead'?65536:16384);
+   const token=await this.signer.signCommand(accountId,placement.householdId,placement.instanceId,action,input.operationId,body),response=await privateResponse(placement,commandPath(placement.householdId,action),token,body,action==='automationList'?262144:action==='sessionRead'?65536:16384);
    if(response.status===403||response.status===404)throw new WorkspaceError('denied');if(response.status===400)throw new WorkspaceError('invalid');
    if(response.status===409){const code=(response.data as {code?:string})?.code;throw new WorkspaceError(code==='workspace_capacity'?'capacity':code==='workspace_paused'?'paused':code==='workspace_horizon'?'horizon':'conflict');}
    const r=response.data as import('../auth/workspace.js').WorkspaceResult;
-   if(!r||r.householdId!==placement.householdId||r.operationId!==input.operationId||r.actorMembershipId!==input.membershipId||r.status!==(['workspaceRead','workspaceUnread','workspaceChanges','personalSeriesList','taskRead','plannerRead','planUsage','planFrozenList','sessionRead'].includes(action)?'listed':'applied'))throw Error('routing.response');
+   if(!r||r.householdId!==placement.householdId||r.operationId!==input.operationId||r.actorMembershipId!==input.membershipId||r.status!==(['workspaceRead','workspaceUnread','workspaceChanges','personalSeriesList','taskRead','plannerRead','planUsage','planFrozenList','sessionRead','automationList','automationPreview'].includes(action)?'listed':'applied'))throw Error('routing.response');
    const out:import('../auth/workspace.js').WorkspaceResult={householdId:r.householdId,operationId:r.operationId,actorMembershipId:r.actorMembershipId,status:r.status};
    const ver=(v:unknown)=>typeof v==='string'&&/^[1-9][0-9]{0,14}$/.test(v);
    const task=(v:import('../auth/workspace.js').TaskSummary)=>{
@@ -308,6 +308,9 @@ export class PrivateWorkspaceClient{
      location:p.location,withWhom:p.withWhom,preparation:p.preparation,aftercare:p.aftercare,members,hidden:p.hidden}};
    }
    if(['sessionSave','sessionNote','sessionDelete'].includes(action)){if(!uuid(r.sessionId))throw Error('routing.response');return {...out,sessionId:r.sessionId};}
+   if(action==='automationSave'||action==='automationState'){if(!uuid(r.ruleId))throw Error('routing.response');return {...out,ruleId:r.ruleId};}
+   if(action==='automationList'){const {automationListing}=await import('../auth/automation.js');return {...out,automation:automationListing(r.automation)};}
+   if(action==='automationPreview'){const {automationPreview}=await import('../auth/automation.js');return {...out,preview:automationPreview(r.preview)};}
    if(action==='planFrozenList'){
     const {planFreezeKinds}=await import('../auth/workspace.js');
     if(!Array.isArray(r.frozen)||r.frozen.length>50)throw Error('routing.response');

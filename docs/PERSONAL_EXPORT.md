@@ -40,3 +40,4 @@ The gateway records only the account, time and completeness of each export in `p
 The earlier version 1 preview (`personalExport` household command) remains in the Instance for compatibility but is no longer used by the gateway when the complete export is available.
 
 - Play sessions (0075): see [PLAY_SESSIONS.md](PLAY_SESSIONS.md#export-and-deletion).
+- Automation rules (0077), section `automationRules`: each rule the person wrote with its last 100 runs ([AUTOMATION.md](AUTOMATION.md)).

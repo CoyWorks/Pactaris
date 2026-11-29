@@ -1,0 +1,162 @@
+import React,{useEffect,useState} from 'react';
+import {createTranslator,formatTime,type MessageKey} from '../../../packages/i18n/index.js';
+import {automationTriggers,personalOnlyTriggers,triggerItems,type AutomationAction,type AutomationFields,type AutomationListing,type AutomationPreview,type AutomationRule,type AutomationTrigger} from '../../../packages/auth/automation.js';
+import {Hint,Icon,Layer,useFleetingNotice} from './navigation.js';
+import {WholeNumber} from './whole-number.js';
+import {PunishmentPicker} from './shop.js';
+import {PlanAlert} from './plans.js';
+import {Skeleton} from './today-habits.js';
+
+// Automation rules (#39, docs/AUTOMATION.md): "when this happens [N times within D days], then do that".
+// A Dom writes rules about a sub they hold the points-and-punishments right over; anyone writes rules about
+// themselves, which only notify. A sub sees every rule about them and what it did.
+type Session={csrfToken:string};
+const triggerKeys:Record<AutomationTrigger,MessageKey>={taskDone:'automation.trigger.taskDone',taskLate:'automation.trigger.taskLate',habitReached:'automation.trigger.habitReached',
+ habitMissed:'automation.trigger.habitMissed',breach:'automation.trigger.breach',ownTaskDone:'automation.trigger.ownTaskDone',routineDone:'automation.trigger.routineDone'};
+const actionKeys:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',notice:'automation.action.notice'};
+const outcomeKeys:Record<string,MessageKey>={applied:'automation.outcome.applied',paused:'automation.outcome.paused',noRight:'automation.outcome.noRight',pointsOff:'automation.outcome.pointsOff',
+ blocked:'automation.outcome.blocked',dailyLimit:'automation.outcome.dailyLimit',plan:'automation.outcome.plan'};
+const errorKey=(data:Record<string,unknown>):MessageKey=>{
+ const key=data.messageKey;
+ return key==='workspace.capacity'?'automation.capacity':key==='workspace.paused'||key==='workspace.conflict'||key==='workspace.denied'||key==='workspace.invalid'?key:'automation.failed';
+};
+async function send(householdId:string,session:Session,action:string,body:Record<string,unknown>,operationId=crypto.randomUUID()){
+ try{
+  const r=await fetch('/api/households/'+householdId+'/workspace/'+action,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrfToken},body:JSON.stringify({operationId,...body})});
+  return {ok:r.ok,data:await r.json().catch(()=>({})) as Record<string,unknown>};
+ }catch{return {ok:false,data:{}};}
+}
+
+/** One line that says what a rule does, in the order people say it. */
+function summary(rule:{fields:AutomationFields;resourceTitle:string|null;subjectName:string},self:boolean,t:ReturnType<typeof createTranslator>):string{
+ const f=rule.fields;
+ const when=t(triggerKeys[f.trigger])+(rule.resourceTitle?t('automation.itemSuffix',{title:rule.resourceTitle}):'')
+  +(f.threshold>1||f.windowDays>1?t('automation.countSuffix',{count:f.threshold,days:f.windowDays}):'');
+ const then=f.action==='punishment'?t('automation.punishmentNamed',{title:f.title??''}):f.action==='notice'?t(actionKeys.notice):t(f.action==='pointsAdd'?'automation.givePoints':'automation.takePoints',{count:f.points??0});
+ return (self?'':rule.subjectName+t('catalog.separator'))+t('automation.whenThen',{when,then});
+}
+
+export function AutomationsView({householdId,session,language,format,timeZone}:{householdId:string;session:Session;language:string;format:string;timeZone:string}){
+ const t=createTranslator(language),[archived,setArchived]=useState(false),[data,setData]=useState<AutomationListing>(),[failed,setFailed]=useState(false),[reload,setReload]=useState(0);
+ const [editing,setEditing]=useState<AutomationRule|'new'>(),[viewing,setViewing]=useState<AutomationRule>(),[notice,setNotice]=useState<MessageKey>();
+ useFleetingNotice(notice,()=>setNotice(undefined));
+ useEffect(()=>{let live=true;setFailed(false);
+  void send(householdId,session,'automationList',{archived}).then(r=>{if(!live)return;if(r.ok)setData(r.data.automation as AutomationListing);else setFailed(true);});
+  return()=>{live=false;};},[householdId,archived,reload]);
+ if(failed)return <p role="alert">{t('automation.failed')}</p>;
+ if(!data)return <Skeleton count={3} label={t('workspace.loading')}/>;
+ const me=data.people.find(p=>p.self),mine=data.rules.filter(r=>r.mine),aboutMe=data.rules.filter(r=>!r.mine);
+ const row=(rule:AutomationRule,open:()=>void)=><li key={rule.ruleId}><button type="button" onClick={open}><span className="grow"><span>{rule.fields.name}
+  {rule.planPaused?<span className="plan-paused">{t('plan.pausedLabel')}</span>:rule.state==='paused'&&<span className="plan-paused">{t('automation.paused')}</span>}</span>
+  <span className="muted">{summary(rule,rule.subjectId===me?.id,t)}</span>
+  {rule.runs[0]&&<span className="muted">{t('automation.lastRun',{time:formatTime(new Date(rule.runs[0].at),format,timeZone),outcome:t(outcomeKeys[rule.runs[0].outcome]??'automation.outcome.applied')})}</span>}
+ </span><Icon name="chevron"/></button></li>;
+ return <section className="plain">
+  <Hint label={t('hint.more')}>{t('automation.help')}</Hint>
+  <div className="chips"><button type="button" aria-pressed={!archived} onClick={()=>setArchived(false)}>{t('automation.current')}</button><button type="button" aria-pressed={archived} onClick={()=>setArchived(true)}>{t('automation.archived')}</button></div>
+  {!archived&&<div className="workspace-actions"><button type="button" onClick={()=>setEditing('new')}><Icon name="plus"/>{t('automation.new')}</button></div>}
+  {notice&&<p role="status">{t(notice)}</p>}
+  <h2 className="group-title">{t('automation.yours')}</h2>
+  {mine.length?<ul className="menu">{mine.map(r=>row(r,()=>setEditing(r)))}</ul>:<p className="muted">{t('automation.noneYours')}</p>}
+  {!archived&&<p className="muted">{t('automation.limit',{limit:data.limit})}</p>}
+  {!!aboutMe.length&&<><h2 className="group-title">{t('automation.aboutYou')}</h2><ul className="menu">{aboutMe.map(r=>row(r,()=>setViewing(r)))}</ul></>}
+  {editing&&<RuleEditor householdId={householdId} session={session} language={language} format={format} timeZone={timeZone} listing={data} rule={editing==='new'?undefined:editing}
+   onClose={()=>setEditing(undefined)} onSaved={key=>{setEditing(undefined);setNotice(key);setReload(v=>v+1);}}/>}
+  {viewing&&<Layer title={viewing.fields.name} backLabel={t('nav.back')} onClose={()=>setViewing(undefined)}>
+   <p>{t('automation.byDom',{name:viewing.ownerName||t('partner.unnamed')})}</p><p>{summary(viewing,true,t)}</p>
+   <p className="muted">{t('automation.dailyLimitShown',{count:viewing.fields.dailyLimit})}</p>
+   {viewing.state==='paused'&&<p className="muted">{t('automation.paused')}</p>}
+   <Runs rule={viewing} language={language} format={format} timeZone={timeZone}/>
+  </Layer>}
+ </section>;
+}
+
+function Runs({rule,language,format,timeZone}:{rule:AutomationRule;language:string;format:string;timeZone:string}){
+ const t=createTranslator(language);
+ return <><h3>{t('automation.history')}</h3>{rule.runs.length?<ul className="card-list">{rule.runs.map((u,i)=><li key={i}><span className="grow">{t(outcomeKeys[u.outcome]??'automation.outcome.applied')}
+  {u.points!==null&&<span className="muted"> {t('automation.pointsSigned',{points:(u.points>0?'+':'')+u.points})}</span>}</span><span className="muted">{formatTime(new Date(u.at),format,timeZone)}</span></li>)}</ul>
+  :<p className="muted">{t('automation.noRuns')}</p>}</>;
+}
+
+function RuleEditor({householdId,session,language,format,timeZone,listing,rule,onClose,onSaved}:{householdId:string;session:Session;language:string;format:string;timeZone:string;listing:AutomationListing;rule?:AutomationRule;onClose:()=>void;onSaved:(notice:MessageKey)=>void}){
+ const t=createTranslator(language),me=listing.people.find(p=>p.self)!;
+ const [f,setF]=useState<AutomationFields>(rule?.fields??{name:'',subjectId:(listing.people.find(p=>!p.self)??me).id,trigger:'habitMissed',resourceId:null,threshold:1,windowDays:1,
+  action:'pointsTake',points:5,title:null,description:'',dailyLimit:3});
+ const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[preview,setPreview]=useState<AutomationPreview>(),[operation]=useState(()=>crypto.randomUUID());
+ const personal=f.subjectId===me.id,person=listing.people.find(p=>p.id===f.subjectId)??me;
+ const triggers=automationTriggers.filter(x=>personal||!personalOnlyTriggers.includes(x));
+ const actions:AutomationAction[]=personal?['notice']:listing.pointsEnabled?['pointsAdd','pointsTake','punishment','notice']:['punishment','notice'];
+ const items=person.items.filter(i=>triggerItems[f.trigger].includes(i.kind));
+ // Keep the fields consistent while choosing: a personal rule only notifies, an item belongs to its trigger.
+ function change(next:Partial<AutomationFields>){
+  setPreview(undefined);
+  setF(old=>{const v={...old,...next};
+   const subject=listing.people.find(p=>p.id===v.subjectId)??me,own=v.subjectId===me.id;
+   if(!own&&personalOnlyTriggers.includes(v.trigger))v.trigger='habitMissed';
+   if(own&&v.action!=='notice')v.action='notice';
+   if(!own&&!listing.pointsEnabled&&(v.action==='pointsAdd'||v.action==='pointsTake'))v.action='punishment';
+   if(v.resourceId&&!subject.items.some(i=>i.id===v.resourceId&&triggerItems[v.trigger].includes(i.kind)))v.resourceId=null;
+   v.points=v.action==='pointsAdd'||v.action==='pointsTake'?(v.points??5):null;
+   if(v.action==='punishment'){v.title=v.title??'';}else{v.title=null;v.description='';}
+   return v;});
+ }
+ const ready=!!f.name.trim()&&(f.action!=='punishment'||!!f.title?.trim());
+ const clean=():AutomationFields=>({...f,name:f.name.trim(),title:f.title===null?null:f.title.trim(),description:f.description.trim()});
+ async function save(){
+  if(busy||!ready)return;setBusy(true);setError(undefined);
+  const r=await send(householdId,session,'automationSave',{ruleId:rule?.ruleId??null,version:rule?.version??null,fields:clean()},operation);
+  setBusy(false);if(r.ok)onSaved('automation.saved');else setError(errorKey(r.data));
+ }
+ async function dryRun(){
+  if(busy||!ready)return;setBusy(true);setError(undefined);
+  const r=await send(householdId,session,'automationPreview',{fields:clean()});
+  setBusy(false);if(r.ok)setPreview(r.data.preview as AutomationPreview);else setError(errorKey(r.data));
+ }
+ async function state(next:'active'|'paused'|'archived'){
+  if(!rule||busy)return;setBusy(true);setError(undefined);
+  const r=await send(householdId,session,'automationState',{ruleId:rule.ruleId,version:rule.version,state:next});
+  setBusy(false);if(r.ok)onSaved(next==='archived'?'automation.archivedNotice':next==='paused'?'automation.pausedNotice':'automation.resumedNotice');else setError(errorKey(r.data));
+ }
+ const archived=rule?.state==='archived';
+ return <Layer title={t(rule?'automation.edit':'automation.new')} backLabel={t('nav.back')} onClose={onClose}>
+  <form className="quick-form" onSubmit={e=>{e.preventDefault();void save();}}>
+   <fieldset className="bare" disabled={busy||archived}>
+    <label>{t('automation.name')}<input required maxLength={80} value={f.name} onChange={e=>change({name:e.target.value})}/></label>
+    <label>{t('automation.about')}<select value={f.subjectId} onChange={e=>change({subjectId:e.target.value})}>
+     {listing.people.map(p=><option key={p.id} value={p.id}>{p.self?t('automation.aboutMe'):p.name||t('partner.unnamed')}</option>)}</select></label>
+    {personal&&<p className="muted">{t('automation.personalHint')}</p>}
+    <label>{t('automation.when')}<select value={f.trigger} onChange={e=>change({trigger:e.target.value as AutomationTrigger})}>
+     {triggers.map(x=><option key={x} value={x}>{t(triggerKeys[x])}</option>)}</select></label>
+    {triggerItems[f.trigger].length>0&&<label>{t('automation.which')}<select value={f.resourceId??''} onChange={e=>change({resourceId:e.target.value||null})}>
+     <option value="">{t('automation.anyItem')}</option>{items.map(i=><option key={i.id} value={i.id}>{i.title}</option>)}</select></label>}
+    <div className="row">
+     <label>{t('automation.times')}<WholeNumber value={f.threshold} min={1} max={50} onChange={n=>change({threshold:n})}/></label>
+     <label>{t('automation.withinDays')}<WholeNumber value={f.windowDays} min={1} max={30} onChange={n=>change({windowDays:n})}/></label>
+    </div>
+    <label>{t('automation.then')}<select value={f.action} onChange={e=>change({action:e.target.value as AutomationAction})}>
+     {actions.map(x=><option key={x} value={x}>{t(actionKeys[x])}</option>)}</select></label>
+    {f.points!==null&&<label>{t('authority.amount')}<WholeNumber value={f.points} min={1} max={10000} onChange={n=>change({points:n})}/></label>}
+    {f.action==='punishment'&&<>
+     <PunishmentPicker householdId={householdId} language={language} onPick={item=>change({title:item.title.slice(0,120),description:item.description.slice(0,500)})}/>
+     <label>{t('library.title')}<input required maxLength={120} value={f.title??''} onChange={e=>change({title:e.target.value})}/></label>
+     <label>{t('library.body')}<textarea maxLength={500} value={f.description} onChange={e=>change({description:e.target.value})}/></label>
+    </>}
+    <label>{t('automation.dailyLimit')}<WholeNumber value={f.dailyLimit} min={1} max={20} onChange={n=>change({dailyLimit:n})}/></label>
+    <p className="muted">{t('automation.safetyHint')}</p>
+    {preview&&<p role="status">{t('automation.previewResult',{fired:preview.fired,events:preview.events,days:preview.days})}</p>}
+    {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
+    <div className="workspace-actions">
+     <button type="button" className="secondary" disabled={!ready} onClick={()=>{void dryRun();}}>{t('automation.preview')}</button>
+     <button type="submit" disabled={!ready}>{t('automation.save')}</button>
+    </div>
+   </fieldset>
+  </form>
+  {rule&&<div className="workspace-actions">
+   {rule.state==='active'&&<button type="button" className="secondary" disabled={busy} onClick={()=>{void state('paused');}}>{t('automation.pause')}</button>}
+   {rule.state==='paused'&&<button type="button" className="secondary" disabled={busy} onClick={()=>{void state('active');}}>{t('automation.resume')}</button>}
+   {rule.state!=='archived'?<button type="button" className="secondary" disabled={busy} onClick={()=>{void state('archived');}}>{t('automation.archive')}</button>
+    :<button type="button" className="secondary" disabled={busy} onClick={()=>{void state('active');}}>{t('automation.restore')}</button>}
+  </div>}
+  {rule&&<Runs rule={rule} language={language} format={format} timeZone={timeZone}/>}
+ </Layer>;
+}

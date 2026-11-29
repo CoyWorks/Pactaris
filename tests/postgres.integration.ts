@@ -568,7 +568,7 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
   const exported:string[]=[];await streamAccountExport((await store.session('doomed-export',60))!,gatewayDb.pool,signer,async chunk=>{exported.push(chunk);});
   const exportData=JSON.parse(exported.join(''));
   assert.equal(exportData.version,2);assert.equal(exportData.complete,true);assert.equal(exportData.unavailableSources,0);
-  assert.deepEqual(Object.keys(exportData.sections),['memberships','limits','tasks','documents','acknowledgements','routines','catalog','partnerTasks','series','personalSeries','checkins','relationships','agreements','redemptions','inbox','exchanges','authority','playSessions']);
+  assert.deepEqual(Object.keys(exportData.sections),['memberships','limits','tasks','documents','acknowledgements','routines','catalog','partnerTasks','series','personalSeries','checkins','relationships','agreements','redemptions','inbox','exchanges','authority','playSessions','automationRules']);
   assert.ok(exportData.sections.memberships.some((m:{householdId:string;household?:{name:string}})=>m.householdId===doomedHousehold&&m.household?.name==='Deletion fixture'));
   assert.ok(exportData.sections.tasks.some((t:{title:string})=>t.title==='Private deletion fixture'));
   assert.ok(!exported.join('').includes('Partner private fixture'));
@@ -2144,6 +2144,58 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      // Keep the running point total for the assertions below.
      await db.owner.query("DELETE FROM pactaris.point_adjustments WHERE household_id=$1 AND recipient_id=$2 AND points=6",[home.householdId,D.member]);
      await db.owner.query("UPDATE pactaris.authority_habits SET state='archived' WHERE id=$1",[extra.data.resourceId]);
+     assert.equal((await view(D)).myPoints,'3');
+     // Automation rules (#39): a Dom writes rules about a sub; personal rules only notify; the sub sees them.
+     const auto=(p:Person,action:string,body:Record<string,unknown>)=>api(base+'/workspace/'+action,'POST',{operationId:randomUUID(),...body},p.session);
+     const ruleFields={name:'Two breaches cost points',subjectId:D.member,trigger:'breach',resourceId:null,threshold:2,windowDays:7,action:'pointsTake',points:3,title:null,description:'',dailyLimit:1};
+     const ruleList=await auto(A,'automationList',{archived:false});assert.equal(ruleList.status,200,ruleList.body);
+     assert.ok(ruleList.data.automation.people.some((x:any)=>x.id===D.member));assert.equal(ruleList.data.automation.limit,2);
+     const ruleOp=randomUUID();
+     const savedRule=await api(base+'/workspace/automationSave','POST',{operationId:ruleOp,ruleId:null,version:null,fields:ruleFields},A.session);assert.equal(savedRule.status,200,savedRule.body);
+     assert.equal(savedRule.data.ruleId,ruleOp);
+     // Nobody gives themselves points: a personal rule only notifies; no rule about someone without the right.
+     assert.equal((await auto(D,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,subjectId:D.member,action:'pointsAdd'}})).status,400);
+     assert.equal((await auto(D,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,subjectId:A.member}})).status,404);
+     const personalRule=await auto(D,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Tell me',subjectId:D.member,action:'notice',points:null}});assert.equal(personalRule.status,200,personalRule.body);
+     const subSees=(await auto(D,'automationList',{archived:false})).data.automation.rules;
+     assert.ok(subSees.some((r:any)=>r.ruleId===ruleOp&&!r.mine&&r.ownerId===A.member));assert.ok(subSees.some((r:any)=>r.ruleId===personalRule.data.ruleId&&r.mine));
+     assert.equal((await auto(B,'automationList',{archived:false})).data.automation.rules.length,0);
+     // Two breaches within the window: points are taken once; the daily limit holds back a third.
+     const ex=(p:Person,action:string,input:Record<string,unknown>={})=>api(base+'/exchange/'+action,'POST',{operationId:randomUUID(),...input},p.session);
+     const automation=async()=>{for(let n=0;n<4;n++)if(!(await db.pool.query('SELECT pactaris.run_automation($1) AS processed',[place.instanceId])).rows[0].processed)break;};
+     assert.equal((await ex(A,'exchangeCreate',{kind:'breach',recipientId:D.member,title:'First',body:'',dueAt:null})).status,200);await automation();
+     assert.equal((await view(D)).myPoints,'3');
+     assert.equal((await ex(A,'exchangeCreate',{kind:'breach',recipientId:D.member,title:'Second',body:'',dueAt:null})).status,200);await automation();
+     assert.equal((await view(D)).myPoints,'0');
+     const ran=(await auto(D,'automationList',{archived:false})).data.automation.rules.find((r:any)=>r.ruleId===ruleOp);
+     assert.equal(ran.runs[0].outcome,'applied');assert.equal(ran.runs[0].points,-3);
+     assert.equal((await db.owner.query("SELECT count(*)::int n FROM pactaris.member_notices WHERE household_id=$1 AND recipient_id=$2 AND kind='automation'",[home.householdId,D.member])).rows[0].n,1);
+     assert.equal((await ex(A,'exchangeCreate',{kind:'breach',recipientId:D.member,title:'Third',body:'',dueAt:null})).status,200);
+     assert.equal((await ex(A,'exchangeCreate',{kind:'breach',recipientId:D.member,title:'Fourth',body:'',dueAt:null})).status,200);await automation();
+     assert.equal((await view(D)).myPoints,'0');
+     assert.equal((await auto(A,'automationList',{archived:false})).data.automation.rules.find((r:any)=>r.ruleId===ruleOp).runs[0].outcome,'dailyLimit');
+     // The dry run counts recorded events; the plan allows two active rules per writer.
+     const dry=await auto(A,'automationPreview',{fields:{...ruleFields,dailyLimit:5}});assert.equal(dry.status,200,dry.body);
+     assert.equal(dry.data.preview.events,4);assert.equal(dry.data.preview.fired,2);
+     assert.equal((await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Second rule'}})).status,200);
+     const third=await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Third rule'}});assert.equal(third.status,409);assert.equal(third.data.code,'workspace_capacity');
+     // A pause stops a run; the writer archives the rule.
+     const currentRule=(await auto(A,'automationList',{archived:false})).data.automation.rules.find((r:any)=>r.ruleId===ruleOp);
+     assert.equal((await auto(D,'automationState',{ruleId:ruleOp,version:currentRule.version,state:'paused'})).status,404);
+     assert.equal((await auto(A,'automationState',{ruleId:ruleOp,version:currentRule.version,state:'archived'})).status,200);
+     await db.owner.query("UPDATE pactaris.automation_rules SET state='archived' WHERE household_id=$1",[home.householdId]);
+     // A due time that passed: one 'late' event per task and due time, found by the worker.
+     const lateRule=await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Late task',trigger:'taskLate',threshold:1,windowDays:1,action:'notice',points:null}});
+     assert.equal(lateRule.status,200,lateRule.body);
+     const lateTask=await direct({...fields,dueAt:new Date(Date.now()+3600_000).toISOString()});assert.equal(lateTask.status,200,JSON.stringify(lateTask.data));
+     await db.owner.query("UPDATE pactaris.partner_tasks SET fields=jsonb_set(fields,'{dueAt}',to_jsonb(to_char((now()-interval '5 minutes') AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'))) WHERE household_id=$1 AND id=$2",[home.householdId,lateTask.data.taskId]);
+     // The rule counts from when it was written; let it count from before this due time.
+     await db.owner.query("UPDATE pactaris.automation_rules SET counting_since=now()-interval '1 hour' WHERE household_id=$1 AND id=$2",[home.householdId,lateRule.data.ruleId]);
+     await automation();await automation();
+     assert.equal((await db.owner.query("SELECT count(*)::int n FROM pactaris.member_notices WHERE household_id=$1 AND recipient_id=$2 AND kind='automation' AND resource_id=$3",[home.householdId,A.member,lateRule.data.ruleId])).rows[0].n,1);
+     await db.owner.query("UPDATE pactaris.partner_tasks SET state='cancelled' WHERE household_id=$1 AND id=$2",[home.householdId,lateTask.data.taskId]);
+     await db.owner.query("UPDATE pactaris.automation_rules SET state='archived' WHERE household_id=$1",[home.householdId]);
+     await db.owner.query("DELETE FROM pactaris.point_adjustments WHERE household_id=$1 AND recipient_id=$2 AND issuer_id=$3 AND points=-3 AND reason='Two breaches cost points'",[home.householdId,D.member,A.member]);
      assert.equal((await view(D)).myPoints,'3');
      // Planner: one dated view per person, limited to what the viewer can already see.
      const plannerDay=(await db.owner.query("SELECT to_char((now() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS d")).rows[0].d;

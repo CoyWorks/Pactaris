@@ -28,11 +28,12 @@ import {GettingStarted} from './start.js';
 import {TodaySharedTasks} from './today-shared-tasks.js';
 import {CalendarPrivacyField,PlannerView,WeekGlance,markCalendar} from './planner.js';
 import {PlanNotice,PlanPanel,PlanAlert} from './plans.js';
-type View='calendar'|'home'|'habits'|'checkins'|'rewards'|'participantTasks'|'rules'|'notes'|'tasks'|'dynamic'|'members'|'settings'|'relationships'|'safety'|'exchange'|'overview'|'reviews'|'authority'|'notices'|'board'|'shop';
+import {AutomationsView} from './automations.js';
+type View='calendar'|'home'|'habits'|'checkins'|'rewards'|'participantTasks'|'rules'|'notes'|'tasks'|'dynamic'|'members'|'settings'|'relationships'|'safety'|'exchange'|'overview'|'reviews'|'authority'|'notices'|'board'|'shop'|'automations';
 type Tab='home'|'tasks'|'routines'|'library'|'dynamic';
 type Draft={action:string;body:Record<string,unknown>};
-const views:readonly View[]=['calendar','home','habits','checkins','rewards','participantTasks','rules','notes','tasks','dynamic','members','settings','relationships','safety','exchange','overview','reviews','authority','notices','board','shop'];
-const labels:Record<View,MessageKey>={calendar:'planner.title',home:'workspace.home',tasks:'workspace.mine',habits:'routines.habits',checkins:'routines.checkinsTitle',rewards:'catalog.title',participantTasks:'partner.title',rules:'library.guidance',notes:'library.notes',dynamic:'workspace.dynamic',members:'workspace.invite',settings:'workspace.settings',relationships:'workspace.relationships',safety:'workspace.safety',exchange:'exchange.title',overview:'overview.title',reviews:'reviews.title',authority:'authority.title',notices:'notices.title',board:'board.title',shop:'shop.title'};
+const views:readonly View[]=['calendar','home','habits','checkins','rewards','participantTasks','rules','notes','tasks','dynamic','members','settings','relationships','safety','exchange','overview','reviews','authority','notices','board','shop','automations'];
+const labels:Record<View,MessageKey>={calendar:'planner.title',home:'workspace.home',tasks:'workspace.mine',habits:'routines.habits',checkins:'routines.checkinsTitle',rewards:'catalog.title',participantTasks:'partner.title',rules:'library.guidance',notes:'library.notes',dynamic:'workspace.dynamic',members:'workspace.invite',settings:'workspace.settings',relationships:'workspace.relationships',safety:'workspace.safety',exchange:'exchange.title',overview:'overview.title',reviews:'reviews.title',authority:'authority.title',notices:'notices.title',board:'board.title',shop:'shop.title',automations:'automation.title'};
 const tabs:{tab:Tab;view:View;label:MessageKey;icon:IconName}[]=[
  {tab:'home',view:'home',label:'workspace.home',icon:'today'},
  {tab:'tasks',view:'tasks',label:'workspace.tasks',icon:'tasks'},
@@ -42,7 +43,7 @@ const tabs:{tab:Tab;view:View;label:MessageKey;icon:IconName}[]=[
 ];
 const tabOf=(view:View):Tab=>view==='tasks'||view==='participantTasks'||view==='calendar'?'tasks':view==='habits'||view==='checkins'?'routines':view==='rules'||view==='notes'?'library':view==='home'?'home':'dynamic';
 const segments:Partial<Record<Tab,View[]>>={tasks:['tasks','participantTasks','calendar'],routines:['habits','checkins'],library:['rules','notes']};
-const menu:View[]=['authority','overview','board','shop','exchange','members','relationships','rewards','reviews','safety','settings'];
+const menu:View[]=['authority','overview','board','shop','exchange','automations','members','relationships','rewards','reviews','safety','settings'];
 const additions:{view:View;label:MessageKey;quick?:QuickKind;query?:string}[]=[{view:'tasks',label:'workspace.addPrivateTask',quick:'task'},{view:'participantTasks',label:'workspace.addSharedTask',query:'&give=any'},{view:'habits',label:'routines.habits',quick:'habit'},{view:'checkins',label:'routines.checkinsTitle'},{view:'notes',label:'library.notes',quick:'note'},{view:'rules',label:'library.guidance'},{view:'rewards',label:'catalog.title'},{view:'exchange',label:'exchange.new'}];
 const priorities:Record<TaskFields['priority'],MessageKey>={low:'workspace.priorityLow',normal:'workspace.priorityNormal',high:'workspace.priorityHigh'};
 const filters:Record<string,MessageKey>={open:'workspace.open',done:'workspace.done',archived:'workspace.archived'};
@@ -247,6 +248,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
    {view==='authority'&&h&&<AuthorityView householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} data={authority.data} onChanged={refreshAll}/>}
    {view==='notices'&&h&&<NoticesView householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} data={notices} onOpen={target=>go(target==='home'?'home':target)} onRead={()=>{setNoticeReload(v=>v+1);setRefresh(v=>v+1);}}/>}
    {view==='shop'&&h&&<ShopView householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} isDom={(authority.data?.powers??[]).length>0||(authority.data?.links??[]).some(l=>l.role==='dom')} onChanged={refreshAll}/>}
+   {view==='automations'&&h&&<AutomationsView householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone}/>}
    {view==='board'&&h&&<BoardView progress={progress.data} failed={progress.failed} language={language} format={format}/>}
    {view==='reviews'&&h&&<ReviewsView householdId={householdId} session={session} language={language} format={format}/>}
    {view==='dynamic'&&h&&<section className="plain">

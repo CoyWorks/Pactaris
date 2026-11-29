@@ -757,6 +757,13 @@
       "path": "migrations/instance/0076_finishing_touches.sql",
       "sha256": "904e8277021d2d5c7910adad6a6d3eff6929e3da33c960b8471487ee1c9fd291",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0077_automation",
+      "path": "migrations/instance/0077_automation.sql",
+      "sha256": "84497bafc36a3f1cd38c24dfc4cea3177b79eda35a5bf2598ba7f99394b9afd5",
+      "backwardCompatible": true
     }
   ]
 }
