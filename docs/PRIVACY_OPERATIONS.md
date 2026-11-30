@@ -17,6 +17,7 @@ Pactaris processes data about sexual practices and intimate relationships. Treat
 | Operator and export events | Gateway DB | Operator actions with target IDs; export time and completeness | Accountability | Operators via the database |
 | Identity provider | Authentik DB | Credentials, MFA factors, email, recovery state | Authentication | Identity administrators |
 | Household content | Instance DB | Household name, memberships and aliases, relationships, contextual roles, agreements, limits, consent decisions, safety state, tasks, schedules, documents, habits and check-ins, rewards and points, inbox, small draft attachments | The product | Per-resource participants only; household administrators get no extra access to private content |
+| External integrations | Instance DB, encrypted connection settings | Destination URL/token, relationship/owner IDs, sharing approvals and bounded event delivery snapshots | Explicitly approved outbound task/habit workflows | Creator manages settings; subjects control their sharing approval; saved secrets are not returned to the browser |
 | Audit, receipts, outbox | Instance DB | Operation and resource IDs, event keys, minimal results | Idempotency, accountability | Nobody through the UI |
 | Backups | Host and off-host target | Database checkpoints of all components, age-encrypted off-host | Recovery | Operators holding the backup key |
 | Logs | Host | Structured service codes; CloudPanel access logs in the [minimised format](CLOUDPANEL_ACCESS_LOGS.md) | Operations | Host administrators |

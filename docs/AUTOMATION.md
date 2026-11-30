@@ -77,7 +77,7 @@ Migration `0081_automation_catalog` adds the reward action and composite catalog
 
 ## Webhooks
 
-**Send webhook** exports a versioned task/habit snapshot, including an optional external automation reference. It is available for tasks and assigned habits; private reflections and breach contents are excluded. Destinations are operator-configured and bound to one dynamic/owner. Both issuer and subject explicitly approve external sharing; either can withdraw it. Delivery is queued atomically, signed, retried with a stable ID, and shown separately from automation enqueueing in the app. See [WEBHOOKS.md](WEBHOOKS.md) for payload fields, receiver verification, configuration, consent, retention and rollout.
+**Send webhook** exports a versioned task/habit snapshot, including an optional external automation reference. It is available for tasks and assigned habits; private reflections and breach contents are excluded. Destinations are created in Settings → Integrations, with Standard JSON, Discord, Telegram and Signal bridge types, and bound to one owner and an active relationship (or personal tasks). Legacy operator-configured JSON destinations remain supported. Both issuer and subject explicitly approve external sharing; either can withdraw it. Delivery is queued atomically, signed, retried with a stable ID, and shown separately from automation enqueueing in the app. See [WEBHOOKS.md](WEBHOOKS.md) for payload fields, receiver verification, configuration, consent, retention and rollout.
 
 ## Safety, checked on every run
 

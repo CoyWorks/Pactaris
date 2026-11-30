@@ -1,3 +1,4 @@
+import {validIntegrationSave} from './integrations.js';
 import type {WebhookListing} from './webhooks.js';
 import {containsDisguisedText} from './text.js';
 import {validTaskSchedule,type TaskSchedule} from './partner.js';
@@ -86,6 +87,9 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='sessionRead'||action==='sessionDelete')names.push('sessionId');
  if(action==='sessionSave')names.push('sessionId','version','fields','members');
  if(action==='sessionNote')names.push('sessionId','section','text');
+ if(action==='webhookSave')names.push('destinationId','version','name','type','relationshipId','config');
+ if(action==='webhookState')names.push('destinationId','version','state');
+ if(action==='webhookTest')names.push('destinationId','version');
  if(action==='webhookConsent')names.push('destinationId','allowed');
  if(action==='automationList')names.push('archived');
  if(action==='automationSave')names.push('ruleId','version','fields');
@@ -95,7 +99,10 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='taskCreate'||action==='taskUpdate')names.push('fields','epoch','memberEpoch');
  if(action==='taskCreate'&&'automation'in value)names.push('automation');
  if(action==='taskComplete')names.push('epoch','memberEpoch');
- if(Object.keys(value).sort().join(',')!==names.sort().join(',')||['taskId','after','seriesId'].some(k=>k in value&&!uuid(value[k]))||['version','epoch','memberEpoch'].some(k=>k in value&&!((action==='sessionSave'||action==='automationSave')&&k==='version')&&!version(value[k])))throw new WorkspaceError('invalid');
+ if(Object.keys(value).sort().join(',')!==names.sort().join(',')||['taskId','after','seriesId'].some(k=>k in value&&!uuid(value[k]))||['version','epoch','memberEpoch'].some(k=>k in value&&!((action==='sessionSave'||action==='automationSave'||action==='webhookSave')&&k==='version')&&!version(value[k])))throw new WorkspaceError('invalid');
+ if(action==='webhookSave'&&!validIntegrationSave(value))throw new WorkspaceError('invalid');
+ if((action==='webhookTest'||action==='webhookState')&&(!uuid(value.destinationId)||!version(value.version)))throw new WorkspaceError('invalid');
+ if(action==='webhookState'&&!['enabled','disabled','deleted'].includes(String(value.state)))throw new WorkspaceError('invalid');
  if(action==='webhookConsent'&&(!uuid(value.destinationId)||typeof value.allowed!=='boolean'))throw new WorkspaceError('invalid');
  if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');

@@ -23,23 +23,34 @@ Configured rewards are settings, not a claim that a reward or points were alread
 
 Snapshots are captured in the source-event transaction, only while sharing is allowed. Editing a task after the event cannot rewrite an enqueued payload. Repeated count effects have distinct delivery IDs; retries of one effect keep the same ID and payload. Failed or previously unconsented events are not backfilled after consent is granted.
 
-## Destination configuration and sharing
+## Destinations in relationship settings
 
-The first release uses an operator-managed allowlist. Users choose destinations and control sharing in **Dynamic → Automations → Webhook sharing and delivery history**. Creating/editing destination URLs and secrets in the app is not part of this release.
+Open **Settings → Integrations and webhook destinations**. Create a named destination, choose an active relationship (or **My own tasks only**), choose the type and enter its connection settings. Then choose that saved destination in **Send webhook** when creating/editing an automation. One destination can serve multiple automations; adding a destination does not itself activate an automation.
 
-Add optional `webhooksFile` to the preserved Instance configuration. It must be an absolute path to a regular JSON file readable by the Instance service, mode `0600`. Keep it outside Git and outside public/static storage. Example structure (replace every placeholder):
+| Type | Connection settings | Outbound format |
+|---|---|---|
+| Standard JSON | HTTPS URL, 64-hex signing key, optional bearer token | The v1 event contract above, with its stable ID and HMAC headers |
+| Discord | Discord webhook URL; optional `thread_id` in the URL | A plain message with event, task/habit title, subject, reference, deadline, progress and configured reward points; mentions and link embeds are disabled |
+| Telegram | Bot token, chat ID/channel username, optional topic ID | Bot API `sendMessage`, plain text, link previews disabled and `protect_content` enabled |
+| Signal bridge | HTTPS `signal-cli-rest-api` `/v2/send` URL, registered/linked sender number, recipient number or `group.…` ID, optional bearer token | Bridge message with `number`, `recipients` and `message` |
 
-```json
-{"endpoints":[{"id":"destination UUID","householdId":"dynamic UUID","ownerId":"owner membership UUID","name":"External workflow","url":"https://receiver.example/hooks/pactaris","secret":"64 hexadecimal characters"}]}
-```
+Discord and Telegram use their own API credentials rather than the custom JSON HMAC protocol. Telegram tokens come from BotFather; the bot must be allowed to send to the selected chat. Signal requires a separately installed and linked bridge, exposed through authenticated public HTTPS port 443. The app does not install, register, link or administer Signal accounts. Do not expose an unauthenticated Signal bridge to the internet. Native chat messages are compact and may truncate long content; Standard JSON preserves the full structured event. The per-destination description switch controls the resource's description, not other configured reward terms or a separately authored automation message.
 
-Generate the 32-byte secret privately and provision it to the receiver through a separate trusted channel. The operator must retain this file with the protected server configuration backups; it is not stored in the application database or sent to the browser. The configured service user must own/read the file; do not place it under an untraversable root-only directory. Restart the Instance app and worker after setting the new config path. Contents of the destination file are re-read on use. The preserving updater retains the config path and does not generate a destination or secret automatically.
+Saved destinations can be renamed, reconfigured, tested, disabled or deleted. Connection URLs/tokens are write-only. To change them, select **Replace connection settings** and supply all settings again; otherwise a name/scope edit preserves the encrypted connection. Copy a generated Standard JSON signing key before saving it. Deletion clears encrypted credentials and leaves a disabled identifier for existing rule/history references. Create a new destination to replace a deleted one. Changing a connection, name, relationship or enabled state cancels waiting deliveries and clears sharing approvals.
 
-Each destination binds one dynamic and one owner membership. Both owner and subject explicitly opt in to sharing the listed data. The app exposes its name and HTTPS origin, not credential-bearing URL paths/query strings or signing keys. Revocation, participant pause/departure, rule edits, disabled destinations and household/relationship pauses stop pending deliveries. Changing a destination name, URL or signing key clears consent and cancels pending deliveries; both people must approve the new destination. An already-started attempt may have reached the receiver and cannot be recalled.
+Only the creator manages or uses a destination. Relationship destinations can share only the creator's tasks/habits about accepted participants of that exact active relationship, with current outcomes authority. Personal destinations only support the creator's own task automations. Household administration does not confer management or sharing access. Both creator and subject explicitly approve the displayed destination/recipient before real data is shared. Either may withdraw approval. Relationship/member/household pauses, blocked tasks and departure stop queued real deliveries; ending a relationship clears approvals. An already-started request may have reached the receiver and cannot be recalled.
+
+**Send test message** queues a synthetic `type: "test"` event; it includes no real task or participant names and does not need another person's sharing approval. It uses the same worker, retry and delivery history flow. The app caps tests at ten per member per hour. Refresh the history to see the HTTP result; enqueueing is not confirmation of delivery. Technical bounds are twenty retained destinations per creator and one hundred per dynamic, independent of the standalone automation licence allowance.
+
+## Protected storage and compatibility
+
+App-managed connection settings are AES-256-GCM encrypted in the Instance database. A separate key is derived from the existing protected `storage.keyFile`, and authenticated context binds each ciphertext to its dynamic, owner and destination. Without configured protected storage, management fails closed; the UI explains this. Retain the existing storage key with the protected configuration backups. Losing/changing it makes saved credentials unreadable; reconfigure destinations or restore the correct key. Normal preserving updates keep this key. Neither the gateway/manager database nor browser listings receive decrypted saved connection settings. Personal export includes owned destination metadata and the owner’s current sharing approval, without connection URLs, encrypted blobs or tokens. Leaving/deletion disables owned app destinations and clears their stored credentials. Operator database access is not end-to-end encryption.
+
+The original optional `webhooksFile` remains supported for operator-managed Standard JSON endpoints. It is a mode-0600 JSON file, readable by the Instance service, containing `{ "endpoints": [{ "id": "destination UUID", "householdId": "dynamic UUID", "ownerId": "owner membership UUID", "name": "External workflow", "url": "https://receiver.example/hooks", "secret": "64 hexadecimal characters" }] }`. Its IDs must not collide with app-managed destinations. File synchronization neither disables nor overwrites app-managed destinations. Operator destinations remain visible/selectable but cannot be edited through the app. This file is no longer required to create destinations in the UI.
 
 ## HTTP contract
 
-The worker sends an HTTPS `POST` with `Content-Type: application/json` and:
+Standard JSON sends an HTTPS `POST` with `Content-Type: application/json` and:
 
 - `X-Pactaris-Delivery`: the payload's `id`.
 - `X-Pactaris-Timestamp`: Unix seconds at this attempt.
@@ -47,7 +58,7 @@ The worker sends an HTTPS `POST` with `Content-Type: application/json` and:
 
 Verify the signature with a timing-safe comparison against the exact raw request body, validate timestamp freshness (for example five minutes), then deduplicate delivery IDs. Signature/timestamp may change on retry; delivery ID and body do not. Return 2xx after durably accepting the event. A 2xx response acknowledges delivery, not the completion of the external workflow.
 
-Only public IPv4 destinations on HTTPS port 443 are supported initially. All resolved addresses are checked, one verified address is pinned to the HTTPS connection, normal certificate/hostname verification remains enabled, and redirects are not followed. Private/loopback/link-local/reserved IPv4, IPv6 and credential-bearing URL authority components are rejected. The DNS and HTTP phases each have a five-second deadline. URL query/path tokens, secrets, response bodies and raw networking errors are never copied into logs or history.
+Only public IPv4 destinations on HTTPS port 443 are supported initially. All resolved addresses are checked, one verified address is pinned to the HTTPS connection, normal certificate/hostname verification remains enabled, and redirects are not followed. Private/loopback/link-local/reserved IPv4, IPv6 and credential-bearing URL authority components are rejected. The DNS and HTTP phases each have a five-second deadline. URL query/path tokens, secrets, response bodies and raw networking errors are never copied into logs or history. Discord uses `wait=true` and a returned message ID; Telegram requires a successful `ok` response. Their JSON acknowledgements are bounded to 64 KiB and discarded after validation.
 
 ## Reliability, retention and boundaries
 
@@ -55,4 +66,15 @@ Queueing commits atomically with the automation effect. Delivery uses a two-minu
 
 Before each claim the worker checks the destination fingerprint, current rule version/state, membership, authority, consent, parent plan freeze, pauses and current source lifecycle. Pauses do not build a later replay backlog. Personal pause/departure also clears the member's sharing approvals and removes stored delivery payloads involving them. Completed/failed payloads are cleared after seven days and delivery metadata after 30 days; captured source snapshots are also cleared after seven days. Revocation prevents future sharing and cannot erase copies already received externally. Restore fencing blocks worker delivery until revocations have been replayed.
 
-Migration `0082_automation_webhooks` is additive; no earlier migration bytes change. Issue #43 remains open for app-managed endpoints, inbound API tokens and broader integration capabilities. No real external receiver was contacted by repository tests; validation uses synthetic endpoints, PostgreSQL queue scenarios and an injected delivery transport.
+Migrations `0082_automation_webhooks` and `0083_integration_destinations` are additive; no earlier migration bytes change. Existing operator endpoints, automations, signatures and queues remain supported. Issue #43 remains open for inbound API tokens and broader integration capabilities. No real external receiver was contacted by repository tests; validation uses synthetic endpoints, PostgreSQL queue scenarios and an injected delivery transport.
+
+
+## Provider references
+
+Original adapters follow the providers' public request contracts; no third-party application code is copied:
+
+- [Discord Execute Webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook).
+- [Telegram Bot API sendMessage](https://core.telegram.org/bots/api#sendmessage).
+- [signal-cli-rest-api bridge](https://github.com/bbernhard/signal-cli-rest-api).
+
+The queue is at least once. Discord, Telegram and Signal do not consume our Standard JSON delivery-ID deduplication contract; an acknowledgement lost after acceptance can produce a duplicate chat message. Repository verification uses synthetic endpoints and an injected transport, not real accounts/channels. A real provider/bridge smoke test remains an operator/user deployment check. Additional application types should extend the small config/format adapter modules and their tests; no arbitrary scripts or executable templates are accepted.

@@ -1,3 +1,6 @@
+import {sealIntegration,integrationMetadata,integrationContext} from './integration-config.js';
+import type {IntegrationConfig} from '../../packages/auth/integrations.js';
+import {createTranslator} from '../../packages/i18n/index.js';
 import {syncWebhookEndpoints} from './webhook-delivery.js';
 import {canonicalRelationship} from '../../packages/auth/relationships.js';
 import type pg from 'pg';
@@ -26,10 +29,18 @@ export class InstanceWorkspace{
    const command='SELECT pactaris.workspace_command($1,$2,$3,$4,$5,$6,$7)';
    const unread=action==='workspaceRead'
     ?` || jsonb_build_object('hasUnreadTaskInbox',pactaris.workspace_has_unread($1,$2,$3,($6::jsonb->>'membershipId')::uuid))`:'';
+   if(action==='webhookSave'||action==='webhookState'||action==='webhookTest'){
+    let prepared:Record<string,unknown>={};
+    if(action==='webhookSave'&&input.config!==null){const value=input.config as IntegrationConfig,id=String(input.destinationId??input.operationId);prepared={...integrationMetadata(value,String(input.name),input.relationshipId),sealedConfig:sealIntegration(this.config,integrationContext(householdId,input.membershipId,id),value)};}
+    if(action==='webhookTest'){const t=createTranslator(this.config.locale.language);prepared={testPayload:{schemaVersion:1,id:input.operationId,type:'test',occurredAt:new Date().toISOString(),dynamic:{id:householdId},automation:{name:t('integration.testTitle'),reference:'',message:''},source:{subject:{displayName:t('integration.testPerson')},resource:{kind:'test',title:t('integration.testTitle'),description:t('integration.testDetails')}}}};}
+    const safeInput={...input,...(action==='webhookSave'?{config:input.config===null?null:{}}:{})};
+    const result=await db.query('SELECT pactaris.webhook_manage($1,$2,$3,$4,$5,$6,$7) AS result',[householdId,this.config.instanceId,verified.accountId,action,safeInput,prepared,fingerprint]);
+    await db.query('COMMIT');const out=result.rows[0].result as WorkspaceResult;if(out.webhooks)out.webhooks.canManage=!!this.config.storage;return out;
+   }
    if(action==='webhookList'||action==='webhookConsent'){
     await syncWebhookEndpoints(db,this.config);
     const result=await db.query('SELECT pactaris.webhook_command($1,$2,$3,$4,$5) AS result',[householdId,this.config.instanceId,verified.accountId,input,action==='webhookConsent']);
-    await db.query('COMMIT');return result.rows[0].result as WorkspaceResult;
+    await db.query('COMMIT');const out=result.rows[0].result as WorkspaceResult;if(out.webhooks)out.webhooks.canManage=!!this.config.storage;return out;
    }
    if(action==='workspaceChanges'){
     const result=await db.query<{changes:{cursor:string;changed:('workspace'|'tasks'|'notices'|'routines'|'library'|'dynamic'|'catalog')[]}}>('SELECT pactaris.workspace_change_check($1,$2,$3,$4,$5) AS changes',[householdId,this.config.instanceId,verified.accountId,input.membershipId,input.cursor]);
