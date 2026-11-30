@@ -1714,6 +1714,8 @@
   "operator.eventSubscriptionStopped": "Subscription stopped",
   "automation.title": "Automations",
   "automation.help": "Rules that act by themselves: when something happens (a number of times within some days), then something follows. A Dom writes rules about a sub; you can write rules about yourself, which only notify you. Subs see every rule about them and what it did. Every run checks pauses, current rights and blocked activities again; a rule never accepts anything or clears a pause.",
+  "automation.attachEnable": "Add an automation to this item",
+  "automation.attachHelp": "This automation belongs to the item and does not use your plan's extra automation allowance.",
   "automation.current": "Current",
   "automation.archived": "Archived",
   "automation.new": "New rule",

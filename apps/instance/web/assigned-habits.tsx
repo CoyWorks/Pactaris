@@ -7,6 +7,8 @@ import type {AssignedHabit,AuthorityResult,HabitFields} from '../../../packages/
 import {Hint,Icon,Layer} from './navigation.js';
 import {authoritySend} from './authority.js';
 import {PlanAlert,PlanPaused,usePlanFrozen} from './plans.js';
+import {AttachedAutomationEditor} from './attached-automation.js';
+import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 type Session={csrfToken:string};
 const resultKeys:Record<AssignedHabit['results'][number]['result'],MessageKey>={reached:'habits.reached',missed:'habits.missed',skipped:'habits.skipped'};
 /** Habits set by a Dom, for the people you hold authority over and for yourself. */
@@ -87,14 +89,14 @@ export function TodayAssignedHabits({habits,me,householdId,session,language,onCh
 const empty=(timeZone:string):HabitFields=>({category:'',weekdays:[1,2,3,4,5,6,7],title:'',description:'',period:'daily',mode:'minimum',target:1,timeZone,rewardPoints:null,penaltyPoints:null,punishment:null,milestoneEvery:null,milestonePoints:null,extraPoints:null,extraLimit:null});
 function HabitForm({habit,subjectId,householdId,session,language,timeZone,canOutcomes,onClose,onSaved}:{habit?:AssignedHabit;subjectId:string;householdId:string;session:Session;language:string;timeZone:string;canOutcomes:boolean;onClose:()=>void;onSaved:(notice:MessageKey)=>void}){
  const t=createTranslator(language),[fields,setFields]=useState<HabitFields>(habit?{category:habit.category??'',weekdays:habit.weekdays,title:habit.title,description:habit.description,period:habit.period,mode:habit.mode,target:habit.target,timeZone:habit.timeZone,rewardPoints:habit.rewardPoints,penaltyPoints:habit.penaltyPoints,punishment:habit.punishment,milestoneEvery:habit.milestoneEvery,milestonePoints:habit.milestonePoints,extraPoints:habit.extraPoints??null,extraLimit:habit.extraLimit??null}:empty(timeZone));
- const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[hide,setHide]=useState(false),operation=useRef<string|undefined>(undefined);
+ const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[hide,setHide]=useState(false),[automation,setAutomation]=useState<AttachedAutomationConfig|null>(null),operation=useRef<string|undefined>(undefined);
  const set=<K extends keyof HabitFields,>(key:K,value:HabitFields[K])=>{setFields(f=>({...f,[key]:value}));operation.current=undefined;};
  const number=(value:string)=>value===''?null:Math.max(1,Math.min(10000,Math.round(Number(value))));
  async function save(e:React.FormEvent){
   e.preventDefault();if(busy)return;setBusy(true);setError(undefined);
   const operationId=operation.current??=crypto.randomUUID();
   const clean={...fields,title:fields.title.trim(),description:fields.description.trim(),punishment:fields.punishment?.trim()||null};
-  try{const result=await authoritySend(householdId,session,'habitSave',{operationId,habitId:habit?.habitId??null,subjectId:habit?null:subjectId,version:habit?.version??null,fields:clean});
+  try{const result=await authoritySend(householdId,session,'habitSave',{operationId,habitId:habit?.habitId??null,subjectId:habit?null:subjectId,version:habit?.version??null,fields:clean,...(!habit&&automation?{automation}:{})});
    if(result.ok){
     if(!habit&&hide&&!await markCalendar(householdId,session.csrfToken,'habit',String(result.data.resourceId),true)){onSaved('calendar.markFailed');return;}
     onSaved('habits.saved');return;}setError(result.key);if(!result.unknown)operation.current=undefined;}
@@ -114,6 +116,7 @@ function HabitForm({habit,subjectId,householdId,session,language,timeZone,canOut
     <label><input type="radio" name="mode" checked={fields.mode==='minimum'} onChange={()=>set('mode','minimum')}/>{t('routines.minimum')}</label>
     <label><input type="radio" name="mode" checked={fields.mode==='maximum'} onChange={()=>{set('mode','maximum');set('extraPoints',null);set('extraLimit',null);}}/>{t('routines.maximum')}</label></fieldset>
    <label>{t('routines.target')}<input type="number" inputMode="numeric" min={fields.mode==='minimum'?1:0} max={1000} required disabled={busy} value={fields.target} onChange={e=>set('target',Number(e.target.value))}/></label>
+   {!habit&&<AttachedAutomationEditor language={language} disabled={busy} value={automation} onChange={value=>{setAutomation(value);operation.current=undefined;}} triggers={['habitReached','habitMissed']} actions={canOutcomes?['notice','pointsAdd','pointsTake','punishment']:['notice']}/>}
    {canOutcomes&&<><h3>{t('habits.outcomes')}</h3><Hint label={t('hint.more')}>{t('habits.outcomesHelp')}</Hint>
     <label>{t('habits.rewardPoints')}<input type="number" inputMode="numeric" min={1} max={10000} disabled={busy} value={fields.rewardPoints??''} onChange={e=>set('rewardPoints',number(e.target.value))}/></label>
     <label>{t('habits.penaltyPoints')}<input type="number" inputMode="numeric" min={1} max={10000} disabled={busy} value={fields.penaltyPoints??''} onChange={e=>set('penaltyPoints',number(e.target.value))}/></label>

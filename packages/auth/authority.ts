@@ -1,6 +1,7 @@
 import {containsDisguisedText} from './text.js';
 import {uuid} from './delegation.js';
 import {documentText,documentVersion} from './library.js';
+import {validAttachedAutomationConfig} from './automation.js';
 import type {AuthorityAction} from './authority-actions.js';
 export {authorityActions,isAuthorityAction,type AuthorityAction} from './authority-actions.js';
 export type AuthorityLink={linkId:string;domId:string;domName:string;subId:string;subName:string;state:'invited'|'active';label:string;
@@ -62,7 +63,8 @@ export function validShopFields(f:unknown):f is ShopFields{
 export function authorityInput(action:AuthorityAction,value:unknown):Record<string,unknown>&{operationId:string}{
  if(containsDisguisedText(value))throw new AuthorityError('invalid');
  if(!record(value)||!uuid(value.operationId))throw new AuthorityError('invalid');
- if(Object.keys(value).sort().join(',')!==['operationId',...shapes[action]].sort().join(','))throw new AuthorityError('invalid');
+ const keys=['operationId',...shapes[action]];if(action==='habitSave'&&value.habitId===null&&'automation'in value)keys.push('automation');
+ if(Object.keys(value).sort().join(',')!==keys.sort().join(','))throw new AuthorityError('invalid');
  const v=value,bad=()=>{throw new AuthorityError('invalid');};
  for(const key of ['subId','linkId','delegateId','delegationId','entryId','breakId','toId','transferId'])if(key in v&&!uuid(v[key]))bad();
  if('subjectId'in v&&!(action==='habitSave'?v.subjectId===null||uuid(v.subjectId):uuid(v.subjectId)))bad();
@@ -71,6 +73,7 @@ export function authorityInput(action:AuthorityAction,value:unknown):Record<stri
   (v.weeklyLimit!==null&&!(Number.isInteger(v.weeklyLimit)&&(v.weeklyLimit as number)>=1&&(v.weeklyLimit as number)<=100))||(v.listed&&(v.fields as ShopFields).kind!=='reward')))bad();
  if('habitId'in v&&!(action==='habitSave'?v.habitId===null||uuid(v.habitId):uuid(v.habitId)))bad();
  if(action==='habitSave'&&(!validHabitFields(v.fields)||(v.habitId===null)!==(v.subjectId!==null)||(v.habitId===null?v.version!==null:!documentVersion(v.version))))bad();
+ if('automation'in v&&!validAttachedAutomationConfig(v.automation))bad();
  if(action==='habitState'&&!['active','paused','archived'].includes(v.state as string))bad();
  if(action==='habitBreakAdd'){const date=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x; if(!date(v.start)||!date(v.end)||v.end<v.start)bad();}
  if(action==='habitRecord'&&(!Number.isInteger(v.count)||(v.count as number)<1||(v.count as number)>1000))bad();

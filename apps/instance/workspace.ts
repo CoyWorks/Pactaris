@@ -50,6 +50,11 @@ export class InstanceWorkspace{
       [householdId,this.config.instanceId,verified.accountId,verified.operationId,input,fingerprint])
     :await db.query((action.startsWith('personalSeries')?'SELECT pactaris.personal_series_command($1,$2,$3,$4,$5,$6,$7)':command)+unread+' AS result',parameters);
    const response=result.rows[0].result as WorkspaceResult;
+   if(input.automation&&((action==='taskCreate')||(action==='personalSeriesSave'&&!('seriesId'in input)))){
+    const kind=action==='taskCreate'?'task':'personalSeries';
+    await db.query('SELECT pactaris.automation_attach($1,$2,$3,$4::jsonb)',[householdId,this.config.instanceId,verified.accountId,
+     JSON.stringify({membershipId:input.membershipId,operationId:input.operationId,kind,itemId:input.operationId,automation:input.automation})]);
+   }
    if(action==='workspaceRead'){
     const settings=await db.query("SELECT pactaris.workspace_points($1,$2,$3,$4,'read',$5,$6) AS result",
      [householdId,this.config.instanceId,verified.accountId,verified.operationId,input,fingerprint]);

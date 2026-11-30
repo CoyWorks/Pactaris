@@ -25,6 +25,10 @@ export class InstanceRoutines{
     :'SELECT pactaris.routine_command($1,$2,$3,$4,$5,$6,$7) AS result';
    const result=await db.query(query,[householdId,this.config.instanceId,verified.accountId,verified.operationId,action,input,fingerprint]);
    const response=result.rows[0].result as RoutineResult;
+   if(input.automation&&action==='routineCreate'){
+    await db.query('SELECT pactaris.automation_attach($1,$2,$3,$4::jsonb)',[householdId,this.config.instanceId,verified.accountId,
+     JSON.stringify({membershipId:input.membershipId,operationId:input.operationId,kind:'routine',itemId:input.operationId,automation:input.automation})]);
+   }
    if(action==='routineRead'&&input.includeTrend===true&&response.routine?.kind==='habit'){
     const routine=response.routine;
     const chart=await db.query('SELECT pactaris.habit_trend($1,$2,$3,$4,$5,$6,$7) AS trend',
@@ -37,7 +41,7 @@ export class InstanceRoutines{
    if(error&&typeof error==='object'&&'code'in error&&error.code==='P0001'&&'message'in error&&typeof error.message==='string'){
     if(error.message==='plan.limit')throw new RoutineError('capacity');
     if(error.message==='plan.horizon')throw new RoutineError('horizon');
-    const kind=error.message.replace('routines.','');if(['invalid','denied','conflict','paused'].includes(kind))throw new RoutineError(kind as 'invalid'|'denied'|'conflict'|'paused');
+    const kind=error.message.startsWith('workspace.')?error.message.slice('workspace.'.length):error.message.replace('routines.','');if(['invalid','denied','conflict','paused'].includes(kind))throw new RoutineError(kind as 'invalid'|'denied'|'conflict'|'paused');
    }throw error;
   }finally{db.release();}
  }

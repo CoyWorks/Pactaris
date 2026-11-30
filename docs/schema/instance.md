@@ -26,7 +26,7 @@ Schema `pactaris` after 78 migrations: 102 tables, 208 functions. How to read th
 | [authority_receipts](#authority_receipts) | 6 | forced | functions only |
 | [authority_transfers](#authority_transfers) | 12 | forced | functions only |
 | [automation_events](#automation_events) | 9 | forced | functions only |
-| [automation_rules](#automation_rules) | 18 | forced | functions only |
+| [automation_rules](#automation_rules) | 20 | forced | functions only |
 | [automation_runs](#automation_runs) | 6 | forced | functions only |
 | [calendar_hidden](#calendar_hidden) | 4 | forced | functions only |
 | [catalog_items](#catalog_items) | 5 | forced | functions only |
@@ -818,6 +818,8 @@ Policies:
 | daily_limit | integer | not null | 3 |
 | counting_since | timestamp with time zone | not null | statement_timestamp() |
 | created_at | timestamp with time zone | not null | statement_timestamp() |
+| attached_kind | text | null |  |
+| attached_id | uuid | null |  |
 
 | Constraint | Definition |
 |---|---|
@@ -828,6 +830,8 @@ Policies:
 | automation_rules_check | CHECK (((owner_id <> subject_id) OR (action_kind = 'notice'::text))) |
 | automation_rules_check1 | CHECK (((action_kind = ANY (ARRAY['pointsAdd'::text, 'pointsTake'::text])) = (action_points IS NOT NULL))) |
 | automation_rules_check2 | CHECK (((action_kind = 'punishment'::text) = (action_title IS NOT NULL))) |
+| automation_rules_attached_pair | CHECK (((attached_kind IS NULL) = (attached_id IS NULL))) |
+| automation_rules_attached_kind | CHECK (((attached_kind IS NULL) OR (attached_kind = ANY (ARRAY['task'::text, 'partnerTask'::text, 'partnerSeries'::text, 'personalSeries'::text, 'habit'::text, 'routine'::text])))) |
 | automation_rules_daily_limit_check | CHECK (((daily_limit >= 1) AND (daily_limit <= 20))) |
 | automation_rules_name_check | CHECK (((char_length(name) >= 1) AND (char_length(name) <= 80))) |
 | automation_rules_state_check | CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'archived'::text]))) |
@@ -842,6 +846,7 @@ Indexes:
 
 - `CREATE INDEX automation_rules_owner ON automation_rules USING btree (household_id, owner_id)`
 - `CREATE INDEX automation_rules_trigger ON automation_rules USING btree (household_id, subject_id, trigger_kind) WHERE (state = 'active'::text)`
+- `CREATE UNIQUE INDEX automation_rules_one_attachment ON automation_rules USING btree (household_id, attached_kind, attached_id) WHERE (attached_kind IS NOT NULL)`
 
 Policies:
 
@@ -3007,6 +3012,7 @@ Policies:
 | authority_punish | target uuid, holder uuid, subject uuid, operation uuid, title text, description text, exchange uuid | definer |  |
 | authority_sync | target uuid | definer |  |
 | automation_apply | r pactaris.automation_rules, e pactaris.automation_events | definer |  |
+| automation_attach | target uuid, instance uuid, actor uuid, body jsonb | definer |  |
 | automation_check | target uuid, m pactaris.memberships, f jsonb | definer |  |
 | automation_json | r pactaris.automation_rules, viewer uuid | definer |  |
 | automation_list | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |

@@ -22,6 +22,10 @@ export class InstanceAuthority{
    const used=await db.query('INSERT INTO pactaris.delegation_uses(jti,expires_at) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING jti',[verified.jti,verified.expiresAt]);
    if(!used.rowCount)throw new DelegationError('authority.replay');
    const result=await db.query(action.startsWith('shop')?'SELECT pactaris.shop_command($1,$2,$3,$4,$5,$6,$7) AS result':action==='progressList'?'SELECT pactaris.authority_progress_command($1,$2,$3,$4,$5,$6,$7) AS result':action.startsWith('habit')?'SELECT pactaris.authority_habit_command($1,$2,$3,$4,$5,$6,$7) AS result':'SELECT pactaris.authority_command($1,$2,$3,$4,$5,$6,$7) AS result',[householdId,this.config.instanceId,verified.accountId,verified.operationId,action,input,fingerprint]);
+   if(input.automation&&action==='habitSave'&&input.habitId===null){
+    await db.query('SELECT pactaris.automation_attach($1,$2,$3,$4::jsonb)',[householdId,this.config.instanceId,verified.accountId,
+     JSON.stringify({membershipId:input.membershipId,operationId:input.operationId,kind:'habit',itemId:input.operationId,automation:input.automation})]);
+   }
    await db.query('COMMIT');return result.rows[0].result as AuthorityResult;
   }catch(error){
    await db.query('ROLLBACK');
@@ -29,7 +33,7 @@ export class InstanceAuthority{
     // A punishment task can hit the shared task capacity.
     if(['workspace.capacity','partner.capacity','plan.limit'].includes(error.message))throw new AuthorityError('capacity');
     if(error.message==='plan.horizon')throw new AuthorityError('horizon');
-    const kind=error.message.replace('authority.','');
+    const kind=error.message.startsWith('workspace.')?error.message.slice('workspace.'.length):error.message.replace('authority.','');
     if(['invalid','denied','conflict','paused','capacity'].includes(kind))throw new AuthorityError(kind as 'invalid'|'denied'|'conflict'|'paused'|'capacity');
    }throw error;
   }finally{db.release();}

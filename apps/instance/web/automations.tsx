@@ -103,7 +103,7 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const ready=!!f.name.trim()&&(f.action!=='punishment'||!!f.title?.trim());
  const clean=():AutomationFields=>({...f,name:f.name.trim(),title:f.title===null?null:f.title.trim(),description:f.description.trim()});
  async function save(){
-  if(busy||!ready)return;setBusy(true);setError(undefined);
+  if(busy||!ready||rule?.attachedTo)return;setBusy(true);setError(undefined);
   const r=await send(householdId,session,'automationSave',{ruleId:rule?.ruleId??null,version:rule?.version??null,fields:clean()},operation);
   setBusy(false);if(r.ok)onSaved('automation.saved');else setError(errorKey(r.data));
  }
@@ -120,7 +120,8 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const archived=rule?.state==='archived';
  return <Layer title={t(rule?'automation.edit':'automation.new')} backLabel={t('nav.back')} onClose={onClose}>
   <form className="quick-form" onSubmit={e=>{e.preventDefault();void save();}}>
-   <fieldset className="bare" disabled={busy||archived}>
+  <fieldset className="bare" disabled={busy||archived||!!rule?.attachedTo}>
+   {rule?.attachedTo&&<p className="muted">{t('automation.attachHelp')}</p>}
     <label>{t('automation.name')}<input required maxLength={80} value={f.name} onChange={e=>change({name:e.target.value})}/></label>
     <label>{t('automation.about')}<select value={f.subjectId} onChange={e=>change({subjectId:e.target.value})}>
      {listing.people.map(p=><option key={p.id} value={p.id}>{p.self?t('automation.aboutMe'):p.name||t('partner.unnamed')}</option>)}</select></label>
@@ -145,10 +146,10 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
     <p className="muted">{t('automation.safetyHint')}</p>
     {preview&&<p role="status">{t('automation.previewResult',{fired:preview.fired,events:preview.events,days:preview.days})}</p>}
     {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
-    <div className="workspace-actions">
+    {!rule?.attachedTo&&<div className="workspace-actions">
      <button type="button" className="secondary" disabled={!ready} onClick={()=>{void dryRun();}}>{t('automation.preview')}</button>
      <button type="submit" disabled={!ready}>{t('automation.save')}</button>
-    </div>
+    </div>}
    </fieldset>
   </form>
   {rule&&<div className="workspace-actions">

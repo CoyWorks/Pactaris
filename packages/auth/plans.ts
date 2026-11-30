@@ -19,7 +19,7 @@ export const optionalCapabilityKeys:readonly string[]=['automation.rules.max'];
 export type CapabilityKey=typeof capabilityKeys[number];
 /** Placeholder limits (owner decision, 26 November 2026). Existing items are never stopped or deleted above a limit. */
 export const tierLimits:Record<PlanTier,Record<CapabilityKey,number>>={
- free:{'members.active.max':4,'oneoff.open.max':10,'series.active.max':3,'habits.assigned.max':3,'routines.active.max':3,'plan.horizon.days':14,'catalog.rewards.max':5,'catalog.punishments.max':5,'shop.items.max':5,'automation.rules.max':2},
+ free:{'members.active.max':4,'oneoff.open.max':10,'series.active.max':3,'habits.assigned.max':3,'routines.active.max':3,'plan.horizon.days':14,'catalog.rewards.max':5,'catalog.punishments.max':5,'shop.items.max':5,'automation.rules.max':5},
  level1:{'members.active.max':8,'oneoff.open.max':40,'series.active.max':15,'habits.assigned.max':15,'routines.active.max':15,'plan.horizon.days':92,'catalog.rewards.max':30,'catalog.punishments.max':30,'shop.items.max':30,'automation.rules.max':10},
  level2:{'members.active.max':16,'oneoff.open.max':150,'series.active.max':50,'habits.assigned.max':50,'routines.active.max':50,'plan.horizon.days':366,'catalog.rewards.max':100,'catalog.punishments.max':100,'shop.items.max':100,'automation.rules.max':50},
 };

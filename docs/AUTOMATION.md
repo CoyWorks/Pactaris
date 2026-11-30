@@ -1,6 +1,6 @@
 # Automation rules
 
-Issue #39. Owner decisions of 28 November 2026. Instance migration `0077_automation`, code in `apps/instance/web/automations.tsx` and `packages/auth/automation.ts`.
+Issue #39. Owner decisions of 28 November 2026; item-attached rules were added in migration `0078_attached_automations`. Code is in `apps/instance/web/automations.tsx`, `apps/instance/web/attached-automation.tsx` and `packages/auth/automation.ts`.
 
 A rule says: **when** something happens (optionally a number of times within some days), **then** something follows. It is found under Dynamic → Automations.
 
@@ -8,20 +8,21 @@ A rule says: **when** something happens (optionally a number of times within som
 
 - **A Dom** who holds the points-and-punishments right over a sub writes rules about that sub.
 - **Anyone** writes rules about themselves. A personal rule only notifies the writer.
-  - Nobody gives themselves points, rewards or punishments. That includes a Dom who is a sub to someone else: rights always go from one person to another (`authority_area` never holds for oneself, and `point_adjustments` refuses an issuer who is the recipient).
+- Nobody gives themselves points, rewards or punishments. That includes a Dom who is a sub to someone else: rights always go from one person to another (`authority_area` never holds for oneself, and `point_adjustments` refuses an issuer who is the recipient).
+- An item creator can add one automation in that item's create form. The item supplies its trigger and scope.
 - **The sub sees every rule about them**: what it does, who set it, and its last runs. Nothing is hidden.
-- Only the writer edits, pauses, archives or restores a rule.
+- Only the writer manages a rule. Attached rules can be paused or archived from Automations; their trigger and action are set with the item.
 
 ## When
 
 | Trigger | About | Can watch |
 |---|---|---|
-| `taskDone` | a Dom/sub task becomes done | any, or one series |
-| `taskLate` | a Dom/sub task's due time passed without it being handed in or done | any, or one series |
-| `habitReached`, `habitMissed` | a habit period the Dom set ends reached or missed | any, or one habit |
+| `taskDone` | a Dom/sub task becomes done | any, one series, or one attached task |
+| `taskLate` | a Dom/sub task's due time passed without it being handed in or done | any, one series, or one attached task |
+| `habitReached`, `habitMissed` | a habit period the Dom set ends reached or missed | any, one habit, or attached to that habit |
 | `breach` | a rule breach is recorded about the person | – |
-| `ownTaskDone` | one of the person's own private tasks is done (personal rules only) | any, or one own series |
-| `routineDone` | the person records one of their routines (personal rules only) | any, or one routine |
+| `ownTaskDone` | one of the person's own private tasks is done (personal rules only) | any, one own series, or one attached task |
+| `routineDone` | the person records one of their routines (personal rules only) | any, one routine, or attached to that routine |
 
 - A Dom cannot watch someone's private tasks or routines.
 - *N times within D days*: 1–50 times within 1–30 days. The default is once.
@@ -58,10 +59,11 @@ Further rules:
 
 ## Plans
 
-- `automation.rules.max` counts active rules per writer: Free 2, level 1 10, level 2 50 (`packages/auth/plans.ts`).
-- Creating or resuming a rule beyond the limit is refused with `workspace_capacity`.
+- An automation attached while creating a private task, shared task, task series, routine or assigned habit belongs to that item and does not count against the standalone allowance. It is saved in the same transaction as its item.
+- Standalone active rules count per writer: Free 5, level 1 10, level 2 50 (`packages/auth/plans.ts`). Only standalone rules are paused above that limit; attached rules remain active, subject to the same safety, consent, permission and daily-run checks.
+- Creating or resuming a standalone rule beyond the limit is refused with `workspace_capacity`.
 - After a downgrade nothing is deleted or paused in the database. Only the writer's oldest active rules up to the limit run; the others show *Paused by the plan* and skip with `plan`.
-- An entitlement update without the key, from an older gateway, is still accepted.
+- If an older entitlement snapshot omits the automation key or carries the previous Free value of 2, the instance derives the current allowance from the snapshot's task limit (Free 5, level 1 10, level 2 50).
 
 ## How it works
 
@@ -78,6 +80,7 @@ Further rules:
   - Each rule and event pair is recorded once in `automation_runs` (primary key), so a retry or restart never repeats an action.
   - Silent `counted` rows and events older than 31 days are pruned.
 - **Workspace actions:** `automationList`, `automationSave` (`ruleId:null` creates; the operation ID becomes the rule ID), `automationState` and `automationPreview`.
+- **Attached creation:** item creation calls `automation_attach` in the same transaction; the database derives the parent, owner, subject, item title and exact resource scope.
 - **Audit:** `workspace.automationSave`, `workspace.automationState` and `automation.applied`.
 - **Export and deletion:**
   - Section `automationRules` of the personal export lists the rules the person wrote, with their last 100 runs.

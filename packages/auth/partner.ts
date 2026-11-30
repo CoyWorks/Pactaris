@@ -1,6 +1,7 @@
 import {containsDisguisedText} from './text.js';
 import {uuid} from './delegation.js';
 import {documentText,documentVersion} from './library.js';
+import {validAttachedAutomationConfig} from './automation.js';
 import {calendarDate,utcInstant} from './routines.js';
 import type {PartnerAction} from './partner-actions.js';
 export {partnerActions,isPartnerAction,type PartnerAction} from './partner-actions.js';
@@ -49,7 +50,7 @@ export function partnerInput(action:PartnerAction,value:unknown):Record<string,u
  if(!record(value)||!uuid(value.operationId))throw new PartnerError('invalid');const keys=['operationId'];
  if(action==='partnerSeriesList')keys.push(...('after'in value?['after']:[]));
  else if(action==='partnerSeriesCancel')keys.push('seriesId','version');
- else if(action==='partnerSeriesCreate'||action==='partnerSeriesUpdate'){keys.push('policyId','policyVersion','fields','schedule','epoch','safetyVersion');if(action==='partnerSeriesUpdate')keys.push('seriesId','version');}
+ else if(action==='partnerSeriesCreate'||action==='partnerSeriesUpdate'){keys.push('policyId','policyVersion','fields','schedule','epoch','safetyVersion');if(action==='partnerSeriesUpdate')keys.push('seriesId','version');else if('automation'in value)keys.push('automation');}
  else if(action==='partnerPoints'||action==='partnerPolicyList'||action==='partnerInboxPreferences'||action==='approvalList'){}
  else if(action==='approvalRead')keys.push('taskId');
  else if(action==='partnerDeliveryPreferences'){}
@@ -63,10 +64,11 @@ export function partnerInput(action:PartnerAction,value:unknown):Record<string,u
  else if(action==='partnerOptions')keys.push(...('after'in value?['after']:[]));
  else if(action==='partnerList')keys.push('filter',...('after'in value?['after']:[]));
  else if(action==='partnerRead')keys.push('taskId',...('afterVersion'in value?['afterVersion']:[]));
- else if(action==='partnerOffer'||action==='partnerAssign'){keys.push('assigneeId','agreementId','agreementVersion','fields','epoch','safetyVersion');if(action==='partnerAssign')keys.push('policyId','policyVersion');}
+ else if(action==='partnerOffer'||action==='partnerAssign'){keys.push('assigneeId','agreementId','agreementVersion','fields','epoch','safetyVersion');if(action==='partnerAssign')keys.push('policyId','policyVersion');if('automation'in value)keys.push('automation');}
  else {keys.push('taskId','version');if(!['partnerCancel','partnerDecline'].includes(action))keys.push('epoch','safetyVersion');if(['partnerSubmit','partnerChanges'].includes(action))keys.push('note');}
  if(Object.keys(value).sort().join(',')!==keys.sort().join(',')||['seriesId','taskId','assigneeId','agreementId','policyId','after'].some(k=>k in value&&!uuid(value[k]))||['version','policyVersion','agreementVersion','epoch','afterVersion'].some(k=>k in value&&!documentVersion(value[k]))||('safetyVersion'in value&&(typeof value.safetyVersion!=='string'||!/^[a-f0-9]{32}$/.test(value.safetyVersion)))||('note'in value&&!documentText(value.note,500,false,true)))throw new PartnerError('invalid');
  if(action==='partnerDeliveryConfigure'&&!validDeliveryPreferences(value.deliveryPreferences))throw new PartnerError('invalid');
+ if('automation'in value&&!validAttachedAutomationConfig(value.automation))throw new PartnerError('invalid');
  if(action==='partnerPushStatus'&&(!validPushSequence(value.pushAfter)||!utcInstant(value.pushSince)))throw new PartnerError('invalid');
  if(action==='partnerInboxConfigure'&&!validInboxPreferences(value.preferences))throw new PartnerError('invalid');
  if(action==='partnerPolicyPropose'&&!['direct','explicit'].includes(value.mode as string))throw new PartnerError('invalid');

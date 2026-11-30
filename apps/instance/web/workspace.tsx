@@ -29,6 +29,8 @@ import {TodaySharedTasks} from './today-shared-tasks.js';
 import {CalendarPrivacyField,PlannerView,WeekGlance,markCalendar} from './planner.js';
 import {PlanNotice,PlanPanel,PlanAlert} from './plans.js';
 import {AutomationsView} from './automations.js';
+import {AttachedAutomationEditor} from './attached-automation.js';
+import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 type View='calendar'|'home'|'habits'|'checkins'|'rewards'|'participantTasks'|'rules'|'notes'|'tasks'|'dynamic'|'members'|'settings'|'relationships'|'safety'|'exchange'|'overview'|'reviews'|'authority'|'notices'|'board'|'shop'|'automations';
 type Tab='home'|'tasks'|'routines'|'library'|'dynamic';
 type Draft={action:string;body:Record<string,unknown>};
@@ -261,14 +263,14 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
     {data.nextCursor&&<button type="button" disabled={busy} onClick={()=>setCursor(data.nextCursor!)}>{t('portal.more')}</button>}{cursor&&<button type="button" onClick={()=>setCursor(undefined)}>{t('workspace.firstPage')}</button>}
     {h&&<PersonalSeriesPanel base={base} csrfToken={session.csrfToken} language={language} format={format}
      timeZone={h.timeZone} refresh={refresh} blocked={blocked}
-     onSave={(fields,schedule,series,hide)=>void change('personalSeriesSave',{...safety,fields,schedule,
-      ...(series?{seriesId:series.seriesId,version:series.version}:{})},undefined,
+     onSave={(fields,schedule,series,hide,automation)=>void change('personalSeriesSave',{...safety,fields,schedule,
+      ...(series?{seriesId:series.seriesId,version:series.version}:automation?{automation}:{})},undefined,
       hide&&!series?(_result,body)=>markCalendar(householdId,session.csrfToken,'taskSeries',String(body.operationId),true):undefined)}
      onStop={series=>void change('personalSeriesStop',{seriesId:series.seriesId,version:series.version})}/>}
 
    </section>}
    {view==='calendar'&&h&&<PlannerView householdId={householdId} csrfToken={session.csrfToken} language={language} format={format} timeZone={h.timeZone} reload={refresh+':'+authorityReload} onOpen={go}/>}
-   {view==='participantTasks'&&h&&<PartnerPanel householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} pointsSettings={data?.pointsSettings}/>}
+   {view==='participantTasks'&&h&&<PartnerPanel householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} pointsSettings={data?.pointsSettings} outcomeSubjects={(authority.data?.powers??[]).filter(p=>p.outcomes).map(p=>p.membershipId)}/>}
    {view==='rewards'&&h&&<CatalogPanel householdId={householdId} session={session} language={language} format={format}/>}
    {view==='checkins'&&h&&<SharedCheckins householdId={householdId} csrfToken={session.csrfToken} language={language}/>}
    {(view==='habits'||view==='checkins')&&h&&<RoutinesPanel key={view} householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} section={view}/>}
@@ -295,7 +297,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
    <button type="button" className="danger" onClick={onLeave}>{t('onboarding.leave')}</button>{children}</section>}
   </SafetyProvider>
   {editor&&<Layer title={t(editor.taskId?'workspace.taskDetails':'workspace.addPrivateTask')} backLabel={t('nav.back')} onClose={()=>setEditor(undefined)} status={<>{error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}</>}>
-   <TaskEditor key={editor.taskId??'new'} isNew={!editor.taskId} fields={editor.fields} language={language} disabled={blocked} onCancel={()=>setEditor(undefined)} onSave={(fields,hide)=>{void change(editor.taskId?'taskUpdate':'taskCreate',{...safety,fields,...(editor.taskId?{taskId:editor.taskId,version:editor.version}:{})},undefined,
+   <TaskEditor key={editor.taskId??'new'} isNew={!editor.taskId} fields={editor.fields} language={language} disabled={blocked} onCancel={()=>setEditor(undefined)} onSave={(fields,hide,automation)=>{void change(editor.taskId?'taskUpdate':'taskCreate',{...safety,fields,...(editor.taskId?{taskId:editor.taskId,version:editor.version}:automation?{automation}:{})},undefined,
      hide&&!editor.taskId?result=>markCalendar(householdId,session.csrfToken,'task',String(result.taskId),true):undefined);}}
     onArchive={editor.taskId?()=>{const taskId=editor.taskId!,version=editor.version!;setEditor(undefined);pendingKind.current='taskArchive';schedule({id:taskId,message:t('tasks.archived'),run:()=>{void change('taskArchive',{taskId,version});}});}:undefined}/>
   </Layer>}
@@ -310,17 +312,18 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
   </Sheet>}
  </div>;
 }
-function TaskEditor({fields,language,disabled,onCancel,onSave,onArchive,isNew=false}:{fields:TaskFields;language:string;disabled:boolean;onCancel:()=>void;onSave:(fields:TaskFields,hide:boolean)=>void;onArchive?:()=>void;isNew?:boolean}){
- const t=createTranslator(language),[value,setValue]=useState(fields),[hide,setHide]=useState(false);
+function TaskEditor({fields,language,disabled,onCancel,onSave,onArchive,isNew=false}:{fields:TaskFields;language:string;disabled:boolean;onCancel:()=>void;onSave:(fields:TaskFields,hide:boolean,automation:AttachedAutomationConfig|null)=>void;onArchive?:()=>void;isNew?:boolean}){
+ const t=createTranslator(language),[value,setValue]=useState(fields),[hide,setHide]=useState(false),[automation,setAutomation]=useState<AttachedAutomationConfig|null>(null);
  const dateInput=(date:string|null)=>{if(!date)return '';const d=new Date(date),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);};
  const maxDue=useHorizonDateTime(dateInput(fields.dueAt));
- return <form className="task-editor" onSubmit={e=>{e.preventDefault();onSave({...value,title:value.title.trim(),description:value.description.trim()},hide);}}><h3>{t('workspace.taskDetails')}</h3>
+ return <form className="task-editor" onSubmit={e=>{e.preventDefault();onSave({...value,title:value.title.trim(),description:value.description.trim()},hide,automation);}}><h3>{t('workspace.taskDetails')}</h3>
   <label>{t('workspace.taskTitle')}<input required maxLength={120} disabled={disabled} value={value.title} onChange={e=>setValue(v=>({...v,title:e.target.value}))}/></label>
   <label>{t('workspace.description')}<textarea maxLength={1000} disabled={disabled} value={value.description} onChange={e=>setValue(v=>({...v,description:e.target.value}))}/></label>
   <label>{t('workspace.priority')}<select disabled={disabled} value={value.priority} onChange={e=>setValue(v=>({...v,priority:e.target.value as TaskFields['priority']}))}>{Object.keys(priorities).map(p=><option key={p} value={p}>{t(priorities[p as TaskFields['priority']])}</option>)}</select></label>
   <label>{t('workspace.dueAt')}<input type="datetime-local" max={maxDue} disabled={disabled} value={dateInput(value.dueAt)} onChange={e=>{const date=e.target.value?new Date(e.target.value):null;if(!date||Number.isFinite(date.getTime()))setValue(v=>({...v,dueAt:date?.toISOString()??null}));}}/></label>
   <label>{t('workspace.assignment')}<select disabled={disabled} value={value.assignment} onChange={e=>setValue(v=>({...v,assignment:e.target.value as TaskFields['assignment']}))}><option value="unassigned">{t('workspace.unassigned')}</option><option value="self">{t('workspace.self')}</option></select></label>
   {isNew&&<CalendarPrivacyField language={language} checked={hide} disabled={disabled} onChange={setHide}/>}
+  {isNew&&<AttachedAutomationEditor language={language} disabled={disabled} value={automation} onChange={setAutomation} triggers={['ownTaskDone']} actions={['notice']}/>}
   <button type="submit" disabled={disabled}>{t('workspace.saveTask')}</button><button type="button" disabled={disabled} onClick={onCancel}>{t('onboarding.cancel')}</button>{onArchive&&<button type="button" className="danger" disabled={disabled} onClick={onArchive}>{t('workspace.archive')}</button>}
  </form>;
 }
