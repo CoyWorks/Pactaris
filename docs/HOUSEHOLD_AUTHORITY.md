@@ -109,3 +109,7 @@ Assigned habits also have an optional category and a bounded history of the 20 m
 Migration 0054 redeclares `authority_habit_command` from 0052 with an unambiguous progress-entry query alias.
 
 Migration 0056 redeclares `run_authority_habits` from 0050 to suppress even older pending outcomes while a scheduled break is currently active.
+
+## Additional habit outcome conditions
+
+Habit creation can add count-conditioned actions for reached and missed periods, including per-missing-count penalties and capped extra-count rewards. Existing standard reward/penalty fields remain independent. Saved actions can be edited under Dynamic → Automations without changing their subject or item scope. See [AUTOMATION.md](AUTOMATION.md#count-conditions-and-editing) for comparisons, timing, safety, quotas and transaction semantics.

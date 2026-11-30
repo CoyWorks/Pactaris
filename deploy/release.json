@@ -764,6 +764,27 @@
       "path": "migrations/instance/0077_automation.sql",
       "sha256": "84497bafc36a3f1cd38c24dfc4cea3177b79eda35a5bf2598ba7f99394b9afd5",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0078_attached_automations",
+      "path": "migrations/instance/0078_attached_automations.sql",
+      "sha256": "9b3593a88b34c9fc591289886899702f0b9087514dcfb2b0b35bc2aa1cffb39d",
+      "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0079_item_outcome_actions",
+      "path": "migrations/instance/0079_item_outcome_actions.sql",
+      "sha256": "852f8d4d72e3ed092d0e80221901b9679ae98221d42bd28f73db29078841404f",
+      "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0080_item_conditions",
+      "path": "migrations/instance/0080_item_conditions.sql",
+      "sha256": "73cfdac9691231f3c47e722147e285f6a21ebfa131bca3426c2ea7f123421251",
+      "backwardCompatible": true
     }
   ]
 }

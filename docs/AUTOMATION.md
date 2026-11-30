@@ -11,7 +11,7 @@ A rule says: **when** something happens (optionally a number of times within som
 - Nobody gives themselves points, rewards or punishments. That includes a Dom who is a sub to someone else: rights always go from one person to another (`authority_area` never holds for oneself, and `point_adjustments` refuses an issuer who is the recipient).
 - An item creator can configure item outcomes in that item's create form. An item can have several actions for completion and, where supported, several actions for a missed occurrence. The item supplies its trigger and exact scope. These item-linked actions do not use the standalone automation allowance.
 - **The sub sees every rule about them**: what it does, who set it, and its last runs. Nothing is hidden.
-- Only the writer manages a rule. Attached rules can be paused or archived from Automations; their trigger and action are set with the item.
+- Only the writer manages a rule. Attached rules can be edited, paused or archived from Automations. Editing cannot change the parent, subject or trigger branch; changes affect future events only.
 
 ## When
 
@@ -43,6 +43,25 @@ The task editor separates actions for **When completed** and **When missed**. Ea
 Task reward points and catalog rewards remain their own task fields. Actions in the item-outcome editor are additional effects, so adding `Give points` there as well deliberately grants extra points. Personal tasks and routines only allow informational notices to their owner. Assigned task outcomes require the current task right for notices and the current outcomes right for points or punishments. A missed-task branch is available for assigned tasks and assigned habits, which have recorded due or period boundaries.
 
 Each branch action is stored as an attached rule and processed through the same event worker as standalone rules. A matching occurrence is deduplicated, and each action has its own audit/run record. Existing safety, consent, right, blocked-activity, plan-pause and daily-limit checks still apply. A missed event does not mean a task was withdrawn or paused; those states do not earn a consequence.
+
+## Count conditions and editing
+
+Migration `0080_item_conditions` adds optional count conditions to attached actions. Earlier actions default to once per outcome. Configure them at creation, then edit each saved action in Dynamic → Automations. The subject and item scope stay fixed, versions prevent lost updates, and editing restarts event counting so queued older events do not acquire new effects. Subs see the configured condition in their read-only rule view. Pausing or archiving remains available.
+
+| Condition | Evaluation |
+|---|---|
+| Once | One effect for the selected completion/missed branch |
+| Less than (`<`) | One effect when the selected count is strictly below the threshold |
+| More than (`>`) | One effect when the selected count is strictly above the threshold |
+| Per count (`!`) | One effect for each selected count after the configured offset, up to the configurable cap |
+
+Choose completed count, missing count (`max(0, goal - total)`) or extra count (`max(0, total - goal)`). A habit uses its closed daily/weekly period; its total and goal are captured with the result, so later goal edits cannot reinterpret a queued outcome. A single task occurrence has goal 1, completed count 1 for done and 0 for late. These conditions do not count multiple separate task occurrences as one habit period. The selected reached/missed branch still gates each action: configure both branches if an action should apply regardless of whether the habit goal was reached.
+
+Examples: reached → extra count → per count → cap 2 grants up to two bonus effects; missed → missing count → per count debits once per missing completion; missed → completed count < 1 gives one specific punishment. The cap is configurable from 1 to 20 and is unrelated to plan capacity. Normal task reward fields and habit reward/penalty/milestone fields still apply independently. Avoid configuring the same reward in both places unless the additional effect is intended.
+
+Repeated effects share one transaction and one run receipt. A failure rolls back all effects; retries cannot double-apply them. The per-rule rolling daily maximum counts individual effects, not receipts; an action exceeding the remaining allowance is skipped entirely. Each points adjustment stays within 1–10,000 points; the displayed run total can be up to 200,000. A specific punishment creates one task per effect. Conditions are evaluated at completion/deadline/period closure, not as live reversible rewards on each increment. Automatic reversal of already executed consequences is not supported; use the existing ledger/task correction controls.
+
+The release manifest now registers previously omitted migrations 0078 and 0079 before 0080, and grants the runtime the checked attachment command. Updating from 0077 applies all three in order. Earlier migration files and checksums remain unchanged. This fixes the former create-form/backend mismatch; there is no data rewrite of user-authored rules.
 
 ## Safety, checked on every run
 

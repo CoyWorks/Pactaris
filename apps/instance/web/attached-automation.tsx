@@ -1,6 +1,7 @@
 import React,{useEffect} from 'react';
 import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js';
 import type {AttachedAutomationAction,AttachedAutomationConfig,AutomationAction,AutomationTrigger} from '../../../packages/auth/automation.js';
+import {ItemConditionEditor} from './item-condition.js';
 import {WholeNumber} from './whole-number.js';
 
 const actionKey:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',notice:'automation.action.notice'};
@@ -34,13 +35,14 @@ export function AttachedAutomationEditor({language,disabled,value,triggers,actio
     }}/></label><label>{t('library.body')}<textarea maxLength={500} disabled={disabled} value={item.description} onChange={e=>{
      const next=[...list];next[index]={...item,description:e.target.value};change(branch,next);
     }}/></label></>}
+    <ItemConditionEditor language={language} disabled={disabled} value={item.condition} onChange={condition=>{const next=[...list];next[index]={...item,condition};change(branch,next);}}/>
     <button type="button" className="secondary" disabled={disabled} onClick={()=>change(branch,list.filter((_,i)=>i!==index))}>{t('automation.attachRemove')}</button>
    </div>)}
    <button type="button" className="secondary" disabled={disabled||!options.length||list.length>=10} onClick={()=>change(branch,[...list,blank(options[0]??'notice')])}>{t('automation.attachAddOutcome')}</button>
   </section>;
  };
  return <fieldset className="bare attached-automation" disabled={disabled}>
-  <h3>{t('automation.itemOutcomes')}</h3><p className="muted">{t('automation.itemOutcomesHelp')}</p>
+  <h3>{t('automation.itemOutcomes')}</h3><p className="muted">{t('automation.attachHelp')}</p><p className="muted">{t('automation.itemOutcomesHelp')}</p>
   {group('completed')}{showMissed&&group('missed')}
  </fieldset>;
 }

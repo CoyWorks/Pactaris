@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {createTranslator,formatTime,type MessageKey} from '../../../packages/i18n/index.js';
 import {automationTriggers,personalOnlyTriggers,triggerItems,type AutomationAction,type AutomationFields,type AutomationListing,type AutomationPreview,type AutomationRule,type AutomationTrigger} from '../../../packages/auth/automation.js';
 import {Hint,Icon,Layer,useFleetingNotice} from './navigation.js';
+import {ItemConditionEditor} from './item-condition.js';
 import {WholeNumber} from './whole-number.js';
 import {PunishmentPicker} from './shop.js';
 import {PlanAlert} from './plans.js';
@@ -66,6 +67,7 @@ export function AutomationsView({householdId,session,language,format,timeZone}:{
    <p>{t('automation.byDom',{name:viewing.ownerName||t('partner.unnamed')})}</p><p>{summary(viewing,true,t)}</p>
    <p className="muted">{t('automation.dailyLimitShown',{count:viewing.fields.dailyLimit})}</p>
    {viewing.state==='paused'&&<p className="muted">{t('automation.paused')}</p>}
+   {viewing.attachedTo&&<ItemConditionEditor language={language} disabled value={viewing.fields.condition} onChange={()=>{}}/>}
    <Runs rule={viewing} language={language} format={format} timeZone={timeZone}/>
   </Layer>}
  </section>;
@@ -95,7 +97,7 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
    if(!own&&personalOnlyTriggers.includes(v.trigger))v.trigger='habitMissed';
    if(own&&v.action!=='notice')v.action='notice';
    if(!own&&!listing.pointsEnabled&&(v.action==='pointsAdd'||v.action==='pointsTake'))v.action='punishment';
-   if(v.resourceId&&!subject.items.some(i=>i.id===v.resourceId&&triggerItems[v.trigger].includes(i.kind)))v.resourceId=null;
+   if(!rule?.attachedTo&&v.resourceId&&!subject.items.some(i=>i.id===v.resourceId&&triggerItems[v.trigger].includes(i.kind)))v.resourceId=null;
    v.points=v.action==='pointsAdd'||v.action==='pointsTake'?(v.points??5):null;
    if(v.action==='punishment'){v.title=v.title??'';}else{v.title=null;v.description='';}
    return v;});
@@ -103,7 +105,7 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const ready=!!f.name.trim()&&(f.action!=='punishment'||!!f.title?.trim());
  const clean=():AutomationFields=>({...f,name:f.name.trim(),title:f.title===null?null:f.title.trim(),description:f.description.trim()});
  async function save(){
-  if(busy||!ready||rule?.attachedTo)return;setBusy(true);setError(undefined);
+  if(busy||!ready)return;setBusy(true);setError(undefined);
   const r=await send(householdId,session,'automationSave',{ruleId:rule?.ruleId??null,version:rule?.version??null,fields:clean()},operation);
   setBusy(false);if(r.ok)onSaved('automation.saved');else setError(errorKey(r.data));
  }
@@ -120,10 +122,10 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const archived=rule?.state==='archived';
  return <Layer title={t(rule?'automation.edit':'automation.new')} backLabel={t('nav.back')} onClose={onClose}>
   <form className="quick-form" onSubmit={e=>{e.preventDefault();void save();}}>
-  <fieldset className="bare" disabled={busy||archived||!!rule?.attachedTo}>
+  <fieldset className="bare" disabled={busy||archived}>
    {rule?.attachedTo&&<p className="muted">{t('automation.attachHelp')}</p>}
     <label>{t('automation.name')}<input required maxLength={80} value={f.name} onChange={e=>change({name:e.target.value})}/></label>
-    <label>{t('automation.about')}<select value={f.subjectId} onChange={e=>change({subjectId:e.target.value})}>
+    <fieldset className="bare" disabled={!!rule?.attachedTo}><label>{t('automation.about')}<select value={f.subjectId} onChange={e=>change({subjectId:e.target.value})}>
      {listing.people.map(p=><option key={p.id} value={p.id}>{p.self?t('automation.aboutMe'):p.name||t('partner.unnamed')}</option>)}</select></label>
     {personal&&<p className="muted">{t('automation.personalHint')}</p>}
     <label>{t('automation.when')}<select value={f.trigger} onChange={e=>change({trigger:e.target.value as AutomationTrigger})}>
@@ -134,6 +136,8 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
      <label>{t('automation.times')}<WholeNumber value={f.threshold} min={1} max={50} onChange={n=>change({threshold:n})}/></label>
      <label>{t('automation.withinDays')}<WholeNumber value={f.windowDays} min={1} max={30} onChange={n=>change({windowDays:n})}/></label>
     </div>
+    </fieldset>
+    {rule?.attachedTo&&<ItemConditionEditor language={language} disabled={busy||!!archived} value={f.condition} onChange={condition=>change({condition})}/>}
     <label>{t('automation.then')}<select value={f.action} onChange={e=>change({action:e.target.value as AutomationAction})}>
      {actions.map(x=><option key={x} value={x}>{t(actionKeys[x])}</option>)}</select></label>
     {f.points!==null&&<label>{t('authority.amount')}<WholeNumber value={f.points} min={1} max={10000} onChange={n=>change({points:n})}/></label>}
@@ -146,10 +150,10 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
     <p className="muted">{t('automation.safetyHint')}</p>
     {preview&&<p role="status">{t('automation.previewResult',{fired:preview.fired,events:preview.events,days:preview.days})}</p>}
     {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
-    {!rule?.attachedTo&&<div className="workspace-actions">
-     <button type="button" className="secondary" disabled={!ready} onClick={()=>{void dryRun();}}>{t('automation.preview')}</button>
+    <div className="workspace-actions">
+     {!rule?.attachedTo&&<button type="button" className="secondary" disabled={!ready} onClick={()=>{void dryRun();}}>{t('automation.preview')}</button>}
      <button type="submit" disabled={!ready}>{t('automation.save')}</button>
-    </div>}
+    </div>
    </fieldset>
   </form>
   {rule&&<div className="workspace-actions">
