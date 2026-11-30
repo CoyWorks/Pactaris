@@ -2149,7 +2149,7 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      const auto=(p:Person,action:string,body:Record<string,unknown>)=>api(base+'/workspace/'+action,'POST',{operationId:randomUUID(),...body},p.session);
      const ruleFields={name:'Two breaches cost points',subjectId:D.member,trigger:'breach',resourceId:null,threshold:2,windowDays:7,action:'pointsTake',points:3,title:null,description:'',dailyLimit:1};
      const ruleList=await auto(A,'automationList',{archived:false});assert.equal(ruleList.status,200,ruleList.body);
-     assert.ok(ruleList.data.automation.people.some((x:any)=>x.id===D.member));assert.equal(ruleList.data.automation.limit,2);
+     assert.ok(ruleList.data.automation.people.some((x:any)=>x.id===D.member));assert.equal(ruleList.data.automation.limit,5);
      const ruleOp=randomUUID();
      const savedRule=await api(base+'/workspace/automationSave','POST',{operationId:ruleOp,ruleId:null,version:null,fields:ruleFields},A.session);assert.equal(savedRule.status,200,savedRule.body);
      assert.equal(savedRule.data.ruleId,ruleOp);
@@ -2178,6 +2178,7 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      const dry=await auto(A,'automationPreview',{fields:{...ruleFields,dailyLimit:5}});assert.equal(dry.status,200,dry.body);
      assert.equal(dry.data.preview.events,4);assert.equal(dry.data.preview.fired,2);
      assert.equal((await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Second rule'}})).status,200);
+     for(let n=3;n<=5;n++)assert.equal((await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Additional rule '+n}})).status,200);
      const third=await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Third rule'}});assert.equal(third.status,409);assert.equal(third.data.code,'workspace_capacity');
      // A pause stops a run; the writer archives the rule.
      const currentRule=(await auto(A,'automationList',{archived:false})).data.automation.rules.find((r:any)=>r.ruleId===ruleOp);

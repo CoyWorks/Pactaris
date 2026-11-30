@@ -30,7 +30,7 @@ test('workspace input for automation actions',()=>{
  assert.throws(()=>workspaceInput('automationList',{operationId}));
 });
 test('the listing from the Instance is checked',()=>{
- const rule={ruleId:subject,version:'1',state:'active',mine:true,ownerId:subject,ownerName:'Alex',subjectId:subject,subjectName:'Sam',planPaused:false,fields,resourceTitle:null,
+ const rule={ruleId:subject,version:'1',state:'active',mine:true,ownerId:subject,ownerName:'Alex',subjectId:subject,subjectName:'Sam',planPaused:false,attachedTo:null,fields,resourceTitle:null,
   runs:[{outcome:'applied',at:'2026-11-28T10:00:00.000Z',points:-5}]};
  const listing={rules:[rule],people:[{id:subject,name:'Sam',self:false,items:[{kind:'habit',id:subject,title:'Water'}]}],limit:2,pointsEnabled:true};
  assert.deepEqual(automationListing(listing),listing);

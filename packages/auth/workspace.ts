@@ -97,6 +97,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
  if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');
+ if(action==='automationPreview'&&(value.fields as {condition?:{operator:string}}).condition?.operator&&((value.fields as {condition:{operator:string}}).condition.operator!=='always'))throw new WorkspaceError('invalid');
  if(action==='automationState'&&(!uuid(value.ruleId)||!['active','paused','archived'].includes(String(value.state))))throw new WorkspaceError('invalid');
  if('automation'in value&&!validAttachedAutomationConfig(value.automation))throw new WorkspaceError('invalid');
  if(action==='workspaceChanges'&&value.cursor!==null&&!uuid(value.cursor))throw new WorkspaceError('invalid');
