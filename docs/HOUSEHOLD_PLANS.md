@@ -65,7 +65,7 @@ Owner decisions, 26 November 2026 (level change and prices updated the same day)
 | `routines.active.max` | 3 | 15 | 50 |
 | `plan.horizon.days` | 14 | 92 | 366 |
 | `catalog.rewards.max` / `catalog.punishments.max` / `shop.items.max` | 5 | 30 | 100 |
-| `automation.rules.max` (active rules per writer; [AUTOMATION.md](AUTOMATION.md)) | 2 | 10 | 50 |
+| `automation.rules.max` (active standalone rules per writer; [AUTOMATION.md](AUTOMATION.md)) | 5 | 10 | 50 |
 
 The values live in `packages/auth/plans.ts`.
 

@@ -35,6 +35,11 @@ export class InstancePartner{
     ?await db.query('SELECT pactaris.task_inbox_preference_command($1,$2,$3,$4,$5,$6) AS result',args)
     :await db.query('SELECT pactaris.partner_command($1,$2,$3,$4,$5,$6,$7) AS result',[...args,fingerprint]);
    const response=result.rows[0].result as PartnerResult;
+   if(input.automation&&['partnerSeriesCreate','partnerOffer','partnerAssign'].includes(action)){
+    const kind=action==='partnerSeriesCreate'?'partnerSeries':'partnerTask';
+    await db.query('SELECT pactaris.automation_attach($1,$2,$3,$4::jsonb)',[householdId,this.config.instanceId,verified.accountId,
+     JSON.stringify({membershipId:input.membershipId,operationId:input.operationId,kind,itemId:input.operationId,automation:input.automation})]);
+   }
    if(action==='partnerPoints'){
     const balance=await db.query('SELECT pactaris.reward_balance($1,$2,$3,$4) AS balance',
      [householdId,this.config.instanceId,verified.accountId,input.membershipId]);
@@ -46,7 +51,7 @@ export class InstancePartner{
    if(error&&typeof error==='object'&&'code'in error&&error.code==='P0001'&&'message'in error&&typeof error.message==='string'){
     if(error.message==='plan.horizon')throw new PartnerError('horizon');
     if(error.message==='plan.limit')throw new PartnerError('capacity');
-    const kind=error.message.replace('partner.','');if(['invalid','denied','conflict','paused','capacity','proofRequired'].includes(kind))throw new PartnerError(kind as 'invalid'|'denied'|'conflict'|'paused'|'capacity'|'proofRequired');
+    const kind=error.message.startsWith('workspace.')?error.message.slice('workspace.'.length):error.message.replace('partner.','');if(['invalid','denied','conflict','paused','capacity','proofRequired'].includes(kind))throw new PartnerError(kind as 'invalid'|'denied'|'conflict'|'paused'|'capacity'|'proofRequired');
    }throw error;
   }finally{db.release();}
  }

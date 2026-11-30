@@ -1,6 +1,7 @@
 import {containsDisguisedText} from './text.js';
 import {uuid} from './delegation.js';
 import {documentText,documentVersion} from './library.js';
+import {validAttachedAutomationConfig} from './automation.js';
 import type {RoutineAction} from './routine-actions.js';
 export {routineActions,isRoutineAction,type RoutineAction} from './routine-actions.js';
 export type RoutineKind='habit'|'ritual'|'checkin';
@@ -21,7 +22,7 @@ export function routineInput(action:RoutineAction,value:unknown):Record<string,u
  else if(action==='checkinSubmit')names.push('reviewerId','title','text');
  else if(action==='checkinReview'||action==='checkinWithdraw')names.push('checkinId','version');
  else if(action==='routineList')names.push('kind','filter',...('after'in value?['after']:[]));
- else if(action==='routineCreate')names.push('kind','fields');
+ else if(action==='routineCreate'){names.push('kind','fields');if('automation'in value)names.push('automation');}
  else if(action==='routineRead')names.push('routineId','day',...('revision'in value?['revision']:[]),...('after'in value?['after']:[]),...('includeTrend'in value?['includeTrend']:[]));
  else if(action==='progressReverse')names.push('routineId','eventId');
  else {names.push('routineId','version');if(action==='routineUpdate')names.push('fields');if(action==='routineActivate'||action==='progressRecord')names.push('epoch','memberEpoch');if(action==='progressRecord')names.push('revision','occurredAt','entry');}
@@ -30,6 +31,7 @@ export function routineInput(action:RoutineAction,value:unknown):Record<string,u
  if('kind'in value&&!(typeof value.kind==='string'&&['habit','ritual','checkin'].includes(value.kind)))throw new RoutineError('invalid');
  if(action==='routineList'&&!(typeof value.filter==='string'&&['current','archived'].includes(value.filter)))throw new RoutineError('invalid');
  if(action==='routineRead'&&((value.day!==null&&!calendarDate(value.day))||('includeTrend'in value&&value.includeTrend!==true)))throw new RoutineError('invalid');
+ if('automation'in value&&!validAttachedAutomationConfig(value.automation))throw new RoutineError('invalid');
  if('fields'in value){const f=value.fields;
   if(!record(f)||!['category,date,description,mode,period,responseType,target,timeZone,title','category,date,description,mode,period,responseType,target,timeZone,title,weekdays'].includes(Object.keys(f).sort().join(','))||(f.weekdays!==undefined&&(!Array.isArray(f.weekdays)||f.weekdays.length<1||f.weekdays.length>7||new Set(f.weekdays).size!==f.weekdays.length||f.weekdays.some(d=>!Number.isInteger(d)||d<1||d>7)))||!documentText(f.title,120)||!documentText(f.description,500,true,true)||!documentText(f.category,60,true)||typeof f.timeZone!=='string'||f.timeZone.length>100||(typeof f.period!=='string'||!['daily','weekly','once'].includes(f.period))||(typeof f.mode!=='string'||!['minimum','maximum'].includes(f.mode))||(typeof f.responseType!=='string'||!['text','rating','boolean'].includes(f.responseType))||!Number.isInteger(f.target)||Number(f.target)<1||Number(f.target)>10000||(f.period==='once'?(!calendarDate(f.date)||f.date<'2000-01-01'||f.date>'2099-12-31'):f.date!==null))throw new RoutineError('invalid');
   try{new Intl.DateTimeFormat('en',{timeZone:f.timeZone});}catch{throw new RoutineError('invalid');}

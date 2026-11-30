@@ -1,6 +1,6 @@
 # Free and paid plans
 
-Status: packaging proposal, 16 November 2026. No price or commercial limit has been selected. Numbers below are illustrative starting points for cost and usability validation ([#54](https://github.com/CoyWorks/Pactaris/issues/54)).
+Status: packaging proposal, 16 November 2026. No price has been selected. The automation allowance row follows the current implementation in [HOUSEHOLD_PLANS.md](HOUSEHOLD_PLANS.md); other numbers remain illustrative starting points for cost and usability validation ([#54](https://github.com/CoyWorks/Pactaris/issues/54)).
 
 ## Billing scope
 
@@ -28,7 +28,7 @@ Limits apply per household unless stated otherwise. “Included” does not mean
 | File storage | 100 MB | 2 GB | 10 GB |
 | In-app inbox and basic Web Push/reminders | Included | Included | Included |
 | Reminder extras | Simple schedule | Digests and richer schedules | Advanced notification workflows |
-| Enabled automation rules | 2 simple rules | 20 with richer conditions | 100 with multi-step actions |
+| Standalone automation rules (attached item automations do not count) | 5 | 10 | 50 |
 | Templates | Manual authoring and starter set | Expanded curated library | Advanced reusable template sets |
 | Planner / ICS feeds when implemented | Basic planner and 1 revocable feed | More feeds/views | Advanced planning/export convenience |
 | Reflection/insights | Own permitted basic history and habit charts | Optional permitted trends | Advanced permitted summaries |

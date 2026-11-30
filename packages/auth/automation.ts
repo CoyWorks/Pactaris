@@ -15,9 +15,11 @@ export const triggerItems:Record<AutomationTrigger,readonly string[]>={taskDone:
 
 export type AutomationFields={name:string;subjectId:string;trigger:AutomationTrigger;resourceId:string|null;threshold:number;windowDays:number;
  action:AutomationAction;points:number|null;title:string|null;description:string;dailyLimit:number};
+/** A compact item-bound automation configured on the item's create form. The Instance supplies its identity and scope. */
+export type AttachedAutomationConfig={trigger:AutomationTrigger;threshold:number;windowDays:number;action:AutomationAction;points:number|null;title:string|null;description:string;dailyLimit:number};
 export type AutomationRun={outcome:AutomationOutcome;at:string;points:number|null};
 export type AutomationRule={ruleId:string;version:string;state:'active'|'paused'|'archived';mine:boolean;ownerId:string;ownerName:string;subjectId:string;subjectName:string;
- planPaused:boolean;fields:AutomationFields;resourceTitle:string|null;runs:AutomationRun[]};
+ planPaused:boolean;attachedTo:{kind:string;id:string}|null;fields:AutomationFields;resourceTitle:string|null;runs:AutomationRun[]};
 export type AutomationPerson={id:string;name:string;self:boolean;items:{kind:string;id:string;title:string}[]};
 export type AutomationListing={rules:AutomationRule[];people:AutomationPerson[];limit:number;pointsEnabled:boolean};
 export type AutomationPreview={events:number;fired:number;days:number};
@@ -26,6 +28,16 @@ const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&
 const text=(v:unknown,min:number,max:number,multiline=false)=>typeof v==='string'&&[...v].length>=min&&[...v].length<=max&&v===v.trim()
  &&!(multiline?/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\uD800-\uDFFF]/u:/[\u0000-\u001f\u007f\uD800-\uDFFF]/u).test(v);
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
+
+export function validAttachedAutomationConfig(v:unknown):v is AttachedAutomationConfig{
+ if(!record(v)||Object.keys(v).sort().join(',')!=='action,dailyLimit,description,points,threshold,title,trigger,windowDays'||
+  !(automationTriggers as readonly unknown[]).includes(v.trigger)||!whole(v.threshold,1,50)||!whole(v.windowDays,1,30)||!whole(v.dailyLimit,1,20)||
+  !(automationActions as readonly unknown[]).includes(v.action)||!text(v.description,0,500,true))return false;
+ const points=v.action==='pointsAdd'||v.action==='pointsTake';
+ if(points?!whole(v.points,1,10000):v.points!==null)return false;
+ if(v.action==='punishment'?!text(v.title,1,120):v.title!==null)return false;
+ return v.action==='punishment'||v.description==='';
+}
 
 /** A rule's fields, strictly. Personal rules (subject = writer) are checked on the Instance, which knows the writer. */
 export function validAutomationFields(f:unknown):f is AutomationFields{
@@ -44,17 +56,19 @@ export function validAutomationFields(f:unknown):f is AutomationFields{
 /** The Instance's answer, checked before it reaches the browser. */
 export function automationListing(v:unknown):AutomationListing{
  const bad=()=>{throw Error('routing.response');};
- if(!record(v)||!Array.isArray(v.rules)||v.rules.length>100||!Array.isArray(v.people)||v.people.length>200||!whole(v.limit,0,100000)||typeof v.pointsEnabled!=='boolean')bad();
+ if(!record(v)||!Array.isArray(v.rules)||v.rules.length>1000||!Array.isArray(v.people)||v.people.length>200||!whole(v.limit,0,100000)||typeof v.pointsEnabled!=='boolean')bad();
  const l=v as unknown as AutomationListing;
  const name=(x:unknown)=>typeof x==='string'&&[...x].length<=80;
  const rules=l.rules.map(r=>{
   if(!record(r)||!uuid(r.ruleId)||typeof r.version!=='string'||!/^[1-9][0-9]{0,14}$/.test(r.version)||!['active','paused','archived'].includes(r.state)||typeof r.mine!=='boolean'
    ||!uuid(r.ownerId)||!name(r.ownerName)||!uuid(r.subjectId)||!name(r.subjectName)||typeof r.planPaused!=='boolean'||!validAutomationFields(r.fields)
+   ||(r.attachedTo!==null&&(!record(r.attachedTo)||!['task','partnerTask','partnerSeries','personalSeries','habit','routine'].includes(String(r.attachedTo.kind))||!uuid(r.attachedTo.id)))
    ||(r.resourceTitle!==null&&(typeof r.resourceTitle!=='string'||[...r.resourceTitle].length>200))||!Array.isArray(r.runs)||r.runs.length>5)bad();
+  const attachedTo=r.attachedTo===null?null:r.attachedTo as {kind:string;id:string};
   const runs=r.runs.map(u=>{if(!record(u)||!(automationOutcomes as readonly unknown[]).includes(u.outcome)||typeof u.at!=='string'||!Number.isFinite(Date.parse(u.at))
    ||(u.points!==null&&!whole(u.points,-10000,10000)))bad();return {outcome:u.outcome,at:u.at,points:u.points};});
   return {ruleId:r.ruleId,version:r.version,state:r.state,mine:r.mine,ownerId:r.ownerId,ownerName:r.ownerName,subjectId:r.subjectId,subjectName:r.subjectName,
-   planPaused:r.planPaused,fields:r.fields,resourceTitle:r.resourceTitle,runs};
+   planPaused:r.planPaused,attachedTo,fields:r.fields,resourceTitle:r.resourceTitle,runs};
  });
  const people=l.people.map(p=>{
   if(!record(p)||!uuid(p.id)||!name(p.name)||typeof p.self!=='boolean'||!Array.isArray(p.items)||p.items.length>60)bad();

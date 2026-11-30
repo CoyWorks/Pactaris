@@ -5,14 +5,16 @@ import type {PersonalSeries,TaskFields,WorkspaceResult} from '../../../packages/
 import {createTranslator} from '../../../packages/i18n/index.js';
 import {ScheduleEditor,SeriesScheduleSummary} from './partner.js';
 import {PlanPaused,usePlanFrozen} from './plans.js';
+import {AttachedAutomationEditor} from './attached-automation.js';
+import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 
-type Editor={series?:PersonalSeries;fields:TaskFields;schedule?:TaskSchedule;hide?:boolean};
+type Editor={series?:PersonalSeries;fields:TaskFields;schedule?:TaskSchedule;hide?:boolean;automation?:AttachedAutomationConfig|null};
 const blank:TaskFields={title:'',description:'',priority:'normal',dueAt:null,assignment:'self'};
 const labels={active:'partner.seriesActive',blocked:'partner.seriesBlocked',finished:'partner.seriesFinished',stopped:'partner.cancelled'} as const;
 
 export function PersonalSeriesPanel({base,csrfToken,language,format,timeZone,refresh,blocked,onSave,onStop}:{
  base:string;csrfToken:string;language:string;format:string;timeZone:string;refresh:number;blocked:boolean;
- onSave:(fields:TaskFields,schedule:TaskSchedule,series:PersonalSeries|undefined,hide:boolean)=>void;
+ onSave:(fields:TaskFields,schedule:TaskSchedule,series:PersonalSeries|undefined,hide:boolean,automation:AttachedAutomationConfig|null)=>void;
  onStop:(series:PersonalSeries)=>void;
 }){
  const t=createTranslator(language),frozen=usePlanFrozen(base.split('/')[3]??'',refresh);
@@ -45,7 +47,7 @@ export function PersonalSeriesPanel({base,csrfToken,language,format,timeZone,ref
    schedule:{period:'daily',startDate:'',endDate:null,timeZone,availableTime:'09:00',dueMinutes:60,weekdays:[]}})}>{t('workspace.newSeries')}</button>
   {editor&&<form onSubmit={event=>{
    event.preventDefault();
-   if(editor.schedule)onSave({...editor.fields,title:editor.fields.title.trim(),description:editor.fields.description.trim()},editor.schedule,editor.series,!!editor.hide);
+   if(editor.schedule)onSave({...editor.fields,title:editor.fields.title.trim(),description:editor.fields.description.trim()},editor.schedule,editor.series,!!editor.hide,editor.automation??null);
   }}>
    <fieldset disabled={blocked}>
     <legend>{t('workspace.personalSeries')}</legend>
@@ -60,6 +62,7 @@ export function PersonalSeriesPanel({base,csrfToken,language,format,timeZone,ref
     </select></label>
     <ScheduleEditor schedule={editor.schedule} timeZone={timeZone} language={language} disabled={blocked}
      personal onChange={schedule=>setEditor({...editor,schedule})}/>
+    {!editor.series&&<AttachedAutomationEditor language={language} disabled={blocked} value={editor.automation??null} onChange={automation=>setEditor({...editor,automation})} triggers={['ownTaskDone']} actions={['notice']}/>}
     {!editor.series&&<CalendarPrivacyField language={language} checked={!!editor.hide} onChange={hide=>setEditor({...editor,hide})}/>}
     <button type="submit" disabled={!editor.schedule}>{t('workspace.saveTask')}</button>
     <button type="button" onClick={()=>setEditor(undefined)}>{t('onboarding.cancel')}</button>

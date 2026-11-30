@@ -2,7 +2,7 @@ import {containsDisguisedText} from './text.js';
 import {validTaskSchedule,type TaskSchedule} from './partner.js';
 import {uuid} from './delegation.js';
 import type {WorkspaceAction} from './workspace-actions.js';
-import {validAutomationFields,type AutomationListing,type AutomationPreview} from './automation.js';
+import {validAutomationFields,validAttachedAutomationConfig,type AutomationListing,type AutomationPreview} from './automation.js';
 export {workspaceActions,isWorkspaceAction,type WorkspaceAction} from './workspace-actions.js';
 export class WorkspaceError extends Error{constructor(public kind:'invalid'|'denied'|'conflict'|'capacity'|'paused'|'horizon'|'unavailable'){super('workspace.'+kind);}}
 export type TaskFields={title:string;description:string;priority:'low'|'normal'|'high';dueAt:string|null;assignment:'unassigned'|'self'};
@@ -72,7 +72,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='personalSeriesList'&&'after'in value)names.push('after');
  if(action==='personalSeriesSave'){
   names.push('fields','schedule','epoch','memberEpoch');
-  if('seriesId'in value)names.push('seriesId','version');
+  if('seriesId'in value)names.push('seriesId','version');else if('automation'in value)names.push('automation');
  }
  if(action==='personalSeriesStop')names.push('seriesId','version');
  if(action==='pointsConfigure')names.push('pointsSettings','version');
@@ -91,12 +91,14 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='automationPreview')names.push('fields');
  if(['taskUpdate','taskComplete','taskArchive','taskReopen'].includes(action))names.push('taskId','version');
  if(action==='taskCreate'||action==='taskUpdate')names.push('fields','epoch','memberEpoch');
+ if(action==='taskCreate'&&'automation'in value)names.push('automation');
  if(action==='taskComplete')names.push('epoch','memberEpoch');
  if(Object.keys(value).sort().join(',')!==names.sort().join(',')||['taskId','after','seriesId'].some(k=>k in value&&!uuid(value[k]))||['version','epoch','memberEpoch'].some(k=>k in value&&!((action==='sessionSave'||action==='automationSave')&&k==='version')&&!version(value[k])))throw new WorkspaceError('invalid');
  if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
  if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');
  if(action==='automationState'&&(!uuid(value.ruleId)||!['active','paused','archived'].includes(String(value.state))))throw new WorkspaceError('invalid');
+ if('automation'in value&&!validAttachedAutomationConfig(value.automation))throw new WorkspaceError('invalid');
  if(action==='workspaceChanges'&&value.cursor!==null&&!uuid(value.cursor))throw new WorkspaceError('invalid');
  if(action==='sessionSave'&&!validSessionSave(value))throw new WorkspaceError('invalid');
  if((action==='sessionRead'||action==='sessionDelete'||action==='sessionNote')&&!uuid(value.sessionId))throw new WorkspaceError('invalid');
