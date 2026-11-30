@@ -76,6 +76,46 @@ test('item conditions: migrations, period snapshots, atomic effects, permissions
   // Turning points off is checked at execution, not just by the editor.
   await emit(7,1);await q('UPDATE pactaris.households SET points_enabled=false WHERE id=$1',[h]);
   await worker.query('SELECT pactaris.run_automation($1)',[instance]);assert.equal((await read()).runs[0].outcome,'pointsOff');
+  // Earn an actual catalogue reward without a debit, while points are off.
+  const catalogue=randomUUID(),catalogueHabit=randomUUID();
+  await q('INSERT INTO pactaris.catalog_items(household_id,id,creator_membership_id) VALUES($1,$2,$3)',[h,catalogue,member]);
+  await q('INSERT INTO pactaris.catalog_versions(household_id,item_id,version,fields) VALUES($1,$2,1,$3)',[h,catalogue,{kind:'reward',title:'Choose a film',description:'An agreed movie evening',points:50,category:'',position:0}]);
+  await q("INSERT INTO pactaris.authority_habits(household_id,id,holder_id,subject_id,title,period,mode,goal,time_zone,next_period) VALUES($1,$2,$3,$4,'Catalogue fixture','daily','minimum',3,'UTC',current_date)",[h,catalogueHabit,member,sub]);
+  const reward={action:'reward',points:null,title:'Untrusted client title',description:'Untrusted text',catalogSelection:{itemId:catalogue,version:'1'},condition:{operator:'!',basis:'extra',count:0,limit:2}};
+  const attach={membershipId:member,operationId:catalogueHabit,itemId:catalogueHabit,kind:'habit',automation:{completed:[reward],missed:[{action:'punishment',points:null,title:'Agreed consequence',description:'Saved consequence text'}]}};
+  await assert.rejects(()=>worker!.query('SELECT pactaris.automation_attach($1,$2,$3,$4)',[h,instance,actor,{...attach,automation:{completed:[{...reward,catalogSelection:{itemId:catalogue,version:'2'}}],missed:[]}}]),/workspace.conflict/);
+  await worker.query('SELECT pactaris.automation_attach($1,$2,$3,$4)',[h,instance,actor,attach]);
+  const rewardRule=(await q("SELECT id FROM pactaris.automation_rules WHERE attached_id=$1 AND action_kind='reward'",[catalogueHabit]))[0]!.id;
+  const project=async(account:string,mem:string)=> (await worker!.query('SELECT pactaris.automation_list($1,$2,$3,$4) a',[h,instance,account,{membershipId:mem,archived:false}])).rows[0].a.automation.rules.find((r:any)=>r.ruleId===rewardRule);
+  assert.equal((await project(actor,member)).fields.title,'Choose a film');
+  assert.equal((await project('30000000-0000-4000-8000-000000000001',sub)).fields.catalogSelection,undefined,'recipient sees terms without private catalogue reference');
+  const result=async(day:number,total:number)=>q("INSERT INTO pactaris.authority_habit_results(household_id,habit_id,period_start,total,result) VALUES($1,$2,current_date-$3::integer,$4,CASE WHEN $4>=3 THEN 'reached' ELSE 'missed' END)",[h,catalogueHabit,day,total]);
+  await result(1,5);await worker.query('SELECT pactaris.run_automation($1)',[instance]);
+  let earned=await q("SELECT * FROM pactaris.reward_redemptions WHERE terms->>'source'='automation'");
+  assert.equal(earned.length,2);assert.ok(earned.every(r=>r.points===0&&r.state==='requested'&&r.terms.title==='Choose a film'));
+  assert.equal((await q('SELECT count(*)::int n FROM pactaris.reward_point_entries'))[0]!.n,0);
+  await worker.query('SELECT pactaris.run_automation($1)',[instance]);assert.equal((await q("SELECT count(*)::int n FROM pactaris.reward_redemptions WHERE terms->>'source'='automation'"))[0]!.n,2);
+  // Fulfilment is a separate recorded action; it still costs zero points.
+  await worker.query("SELECT pactaris.reward_redemption_command($1,$2,$3,$4,'redemptionFulfill',$5,$6)",[h,instance,actor,randomUUID(),{membershipId:member,redemptionId:earned[0]!.id,version:'1'},'a'.repeat(64)]);
+  assert.equal((await q('SELECT state FROM pactaris.reward_redemptions WHERE id=$1',[earned[0]!.id]))[0]!.state,'fulfilled');
+  await q('INSERT INTO pactaris.catalog_versions(household_id,item_id,version,fields) VALUES($1,$2,2,$3)',[h,catalogue,{kind:'reward',title:'New reward',description:'Changed',points:500,category:'',position:0}]);
+  await q('UPDATE pactaris.catalog_items SET version=2 WHERE id=$1',[catalogue]);
+  await result(2,4);await worker.query('SELECT pactaris.run_automation($1)',[instance]);
+  earned=await q("SELECT * FROM pactaris.reward_redemptions WHERE terms->>'source'='automation'");assert.equal(earned.length,3);assert.ok(earned.every(r=>r.terms.title==='Choose a film'),'saved terms remain pinned');
+  await result(3,0);await worker.query('SELECT pactaris.run_automation($1)',[instance]);
+  assert.equal((await q("SELECT count(*)::int n FROM pactaris.partner_tasks WHERE fields->>'title'='Agreed consequence'"))[0]!.n,1);
+  await q("UPDATE pactaris.catalog_items SET state='archived' WHERE id=$1",[catalogue]);
+  await result(4,4);await worker.query('SELECT pactaris.run_automation($1)',[instance]);assert.equal((await project(actor,member)).runs[0].outcome,'blocked');
+  // Standalone save and attached editing bind only current own catalogue versions.
+  await q("UPDATE pactaris.catalog_items SET state='draft' WHERE id=$1",[catalogue]);
+  const savedReward=await project(actor,member);
+  await assert.rejects(()=>worker!.query('SELECT pactaris.automation_save($1,$2,$3,$4)',[h,instance,actor,{membershipId:member,operationId:randomUUID(),ruleId:rewardRule,version:savedReward.version,fields:savedReward.fields}]),/workspace.conflict/);
+  await worker.query('SELECT pactaris.automation_save($1,$2,$3,$4)',[h,instance,actor,{membershipId:member,operationId:randomUUID(),ruleId:rewardRule,version:savedReward.version,fields:{...savedReward.fields,catalogSelection:{itemId:catalogue,version:'2'}}}]);
+  assert.equal((await project(actor,member)).fields.title,'New reward');
+  const standalone=randomUUID(),standaloneFields={...savedReward.fields,condition:{operator:'always',basis:'total',count:0,limit:1},catalogSelection:{itemId:catalogue,version:'2'}};
+  await worker.query('SELECT pactaris.automation_save($1,$2,$3,$4)',[h,instance,actor,{membershipId:member,operationId:standalone,ruleId:null,version:null,fields:standaloneFields}]);
+  assert.equal((await q('SELECT action_catalog_version::int v FROM pactaris.automation_rules WHERE id=$1',[standalone]))[0]!.v,2);
+  await assert.rejects(()=>worker!.query('SELECT pactaris.automation_save($1,$2,$3,$4)',[h,instance,'30000000-0000-4000-8000-000000000002',{membershipId:'20000000-0000-4000-8000-000000000002',operationId:randomUUID(),ruleId:null,version:null,fields:standaloneFields}]),/workspace.conflict/);
   // Ending outcome authority suppresses queued effects permanently.
   await q('UPDATE pactaris.households SET points_enabled=true WHERE id=$1',[h]);await emit(8,1);
   await q("UPDATE pactaris.authority_links SET state='ended' WHERE household_id=$1",[h]);

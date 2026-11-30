@@ -37,3 +37,7 @@ Attaching terms is a proposal. It does not automatically grant the reward, initi
 ## One-time habit reward
 
 When offering a point grant, the issuer can require a completed private habit goal. The recipient explicitly chooses one of their own active daily or weekly minimum-goal habits and claims the offer. The Instance checks unreversed progress in the habit’s current timezone-based period, the exact habit and offer versions, points settings and the current reward agreement before applying one ledger credit. The issuer sees the offer and its fulfillment, with the habit identity, title and progress visible only to its owner. Either party can cancel before fulfillment. Progress corrections after fulfillment leave the original credit in the ledger. The issuer can record a linked reversal. Missed goals have no effect and the offer expires on its normal schedule.
+
+## Rewards earned through automations
+
+An automation issuer can select an own reward catalogue item and award it to a subject over whom they hold current outcomes authority. The saved version supplies an immutable title/description snapshot. Earned rewards use the existing redemption list with zero points and `requested` state, so the issuer records fulfilment separately. Cancellation and correction keep their existing permissions. This does not publish the private source item or spend points. See [AUTOMATION.md](AUTOMATION.md#catalogue-rewards-and-punishments).

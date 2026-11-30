@@ -63,6 +63,16 @@ Repeated effects share one transaction and one run receipt. A failure rolls back
 
 The release manifest now registers previously omitted migrations 0078 and 0079 before 0080, and grants the runtime the checked attachment command. Updating from 0077 applies all three in order. Earlier migration files and checksums remain unchanged. This fixes the former create-form/backend mismatch; there is no data rewrite of user-authored rules.
 
+## Catalogue rewards and punishments
+
+The action picker offers **Grant a reward** to members holding outcomes authority over the subject. Select one of your own current reward catalogue items. The Instance verifies its household, creator, current version and kind, then saves the title and description as a fixed snapshot. The recipient sees the saved terms, but does not receive the private source catalogue reference. Later edits to the catalogue do not rewrite saved rules or earned rewards. Saving the rule again requires choosing a current catalogue version; an archived or plan-frozen source suppresses future reward grants.
+
+A matching event earns a zero-cost reward, recorded as `requested` in the existing Rewards list. The issuer can mark it fulfilled later; either party may cancel before fulfilment. No points are reserved or deducted, and rewards can be earned while points are disabled. Each earned reward uses the existing agreement/activity guard, an audited automation run, a catalogue receipt/outbox record and an in-app notice. Count multipliers create distinct earned rewards in the same atomic transaction.
+
+**Give a punishment** now offers the creator's punishment list during item creation as well as later editing. Choosing one copies its title and description; these remain editable and are saved with the action. Execution creates an ordinary assigned punishment task through the existing authority guard. Selecting a catalogue entry does not grant extra permissions. Personal items still only notify; the editor explains why other actions are unavailable.
+
+Migration `0081_automation_catalog` adds the reward action and composite catalogue-version reference. Standalone rules and item-linked outcomes share the same execution, count, safety and daily-limit handling. Webhook notifications remain a later action.
+
 ## Safety, checked on every run
 
 The worker skips the run and records why when any of these hold:
@@ -116,6 +126,5 @@ Further rules:
 ## Not in this version
 
 - Thresholds on the points balance.
-- Rewards from the catalog as an action.
 - Rules on purchases.
 - Webhooks: #43, planned as a further action.

@@ -1800,5 +1800,12 @@
   "automation.conditionExtra": "Extra count above the goal",
   "automation.conditionOffset": "Skip the first counts",
   "automation.conditionCount": "Compare with count",
-  "automation.conditionLimit": "Maximum actions per occurrence or period"
+  "automation.conditionLimit": "Maximum actions per occurrence or period",
+  "automation.action.reward": "Grant a reward",
+  "automation.rewardNamed": "Grant reward: {title}",
+  "automation.catalogPick": "Choose from your catalogue",
+  "automation.catalogEmpty": "No matching items in your catalogue yet. Add one under Rewards and punishments.",
+  "automation.rewardChoose": "Choose a reward to grant.",
+  "automation.rewardHelp": "This earns the recipient the selected reward without spending points. It appears in Rewards for the issuer to fulfil. The saved title and description stay fixed.",
+  "automation.personalOnly": "Points, rewards and consequences are available for another member when you hold outcome authority. Personal tasks and routines support notifications."
 }

@@ -68,8 +68,8 @@ export function QuickAdd({kind,householdId,csrfToken,language,timeZone,safety,on
    <label>{t('quick.dailyTarget')}<input type="number" inputMode="numeric" min={1} max={10000} required disabled={busy} value={target} onChange={e=>edit(setTarget)(Number(e.target.value))}/></label>
    <label className="check"><input type="checkbox" disabled={busy} checked={start} onChange={e=>edit(setStart)(e.target.checked)}/>{t('quick.startNow')}</label>
   </>}
-  {kind==='task'&&<AttachedAutomationEditor language={language} disabled={busy} value={automation} onChange={edit(setAutomation)} triggers={['ownTaskDone']} actions={['notice']}/>}
-  {kind==='habit'&&<AttachedAutomationEditor language={language} disabled={busy} value={automation} onChange={edit(setAutomation)} triggers={['routineDone']} actions={['notice']}/>}
+  {kind==='task'&&<AttachedAutomationEditor householdId={householdId} language={language} disabled={busy} value={automation} onChange={edit(setAutomation)} triggers={['ownTaskDone']} actions={['notice']}/>}
+  {kind==='habit'&&<AttachedAutomationEditor householdId={householdId} language={language} disabled={busy} value={automation} onChange={edit(setAutomation)} triggers={['routineDone']} actions={['notice']}/>}
   {kind!=='note'&&<CalendarPrivacyField language={language} checked={hide} disabled={busy} onChange={edit(setHide)}/>}
   {kind==='note'&&<label>{t('library.body')}<textarea maxLength={2000} disabled={busy} value={body} onChange={e=>edit(setBody)(e.target.value)}/></label>}
   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
