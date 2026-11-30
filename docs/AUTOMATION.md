@@ -7,7 +7,7 @@ A rule says: **when** something happens (optionally a number of times within som
 ## Who writes rules about whom
 
 - **A Dom** who holds the points-and-punishments right over a sub writes rules about that sub.
-- **Anyone** writes rules about themselves. A personal rule only notifies the writer.
+- **Anyone** writes rules about themselves. Personal rules notify the writer or send an explicitly approved webhook for their own tasks.
 - Nobody gives themselves points, rewards or punishments. That includes a Dom who is a sub to someone else: rights always go from one person to another (`authority_area` never holds for oneself, and `point_adjustments` refuses an issuer who is the recipient).
 - An item creator can configure item outcomes in that item's create form. An item can have several actions for completion and, where supported, several actions for a missed occurrence. The item supplies its trigger and exact scope. These item-linked actions do not use the standalone automation allowance.
 - **The sub sees every rule about them**: what it does, who set it, and its last runs. Nothing is hidden.
@@ -33,6 +33,8 @@ A rule says: **when** something happens (optionally a number of times within som
 
 - **Give points** or **take points** (1–10 000).
 - **Give a punishment**: a title and description, optionally picked from the shop's punishments. It becomes a task, as for a punishment given by hand.
+- **Send webhook**: a signed task/habit snapshot to an approved external destination, with an optional external reference.
+- **Grant a reward**: a selected reward from the writer's catalogue, offered without deducting points.
 - **Notify me**: a notice of kind `automation` to the writer. It has no content beyond the rule.
 - **At most N times a day** (1–20), per rule.
 
@@ -40,7 +42,7 @@ A rule says: **when** something happens (optionally a number of times within som
 
 The task editor separates actions for **When completed** and **When missed**. Each branch can contain multiple actions. A scheduled task's completion branch runs once when that occurrence reaches `done`; its missed branch runs once after that occurrence's due time passes without completion. A habit's missed branch runs once when its daily or weekly period closes with a missed result. A habit's existing goal and outcome fields remain the place to set its target count, normal reward/penalty points, punishment, streak milestone, and capped extra-completion points. For example, a minimum goal of 3 with an extra limit of 2 awards extra points for at most two completions beyond the goal.
 
-Task reward points and catalog rewards remain their own task fields. Actions in the item-outcome editor are additional effects, so adding `Give points` there as well deliberately grants extra points. Personal tasks and routines only allow informational notices to their owner. Assigned task outcomes require the current task right for notices and the current outcomes right for points or punishments. A missed-task branch is available for assigned tasks and assigned habits, which have recorded due or period boundaries.
+Task reward points and catalog rewards remain their own task fields. Actions in the item-outcome editor are additional effects, so adding `Give points` there as well deliberately grants extra points. Personal tasks allow informational notices or opted-in webhooks; private routines still only notify their owner. Assigned task outcomes require the current task right for notices and the current outcomes right for points or punishments. A missed-task branch is available for assigned tasks and assigned habits, which have recorded due or period boundaries.
 
 Each branch action is stored as an attached rule and processed through the same event worker as standalone rules. A matching occurrence is deduplicated, and each action has its own audit/run record. Existing safety, consent, right, blocked-activity, plan-pause and daily-limit checks still apply. A missed event does not mean a task was withdrawn or paused; those states do not earn a consequence.
 
@@ -69,9 +71,13 @@ The action picker offers **Grant a reward** to members holding outcomes authorit
 
 A matching event earns a zero-cost reward, recorded as `requested` in the existing Rewards list. The issuer can mark it fulfilled later; either party may cancel before fulfilment. No points are reserved or deducted, and rewards can be earned while points are disabled. Each earned reward uses the existing agreement/activity guard, an audited automation run, a catalogue receipt/outbox record and an in-app notice. Count multipliers create distinct earned rewards in the same atomic transaction.
 
-**Give a punishment** now offers the creator's punishment list during item creation as well as later editing. Choosing one copies its title and description; these remain editable and are saved with the action. Execution creates an ordinary assigned punishment task through the existing authority guard. Selecting a catalogue entry does not grant extra permissions. Personal items still only notify; the editor explains why other actions are unavailable.
+**Give a punishment** now offers the creator's punishment list during item creation as well as later editing. Choosing one copies its title and description; these remain editable and are saved with the action. Execution creates an ordinary assigned punishment task through the existing authority guard. Selecting a catalogue entry does not grant extra permissions. Personal actions cannot grant points, rewards or punishments; the editor explains why these actions are unavailable.
 
-Migration `0081_automation_catalog` adds the reward action and composite catalogue-version reference. Standalone rules and item-linked outcomes share the same execution, count, safety and daily-limit handling. Webhook notifications remain a later action.
+Migration `0081_automation_catalog` adds the reward action and composite catalogue-version reference. Standalone rules and item-linked outcomes share the same execution, count, safety and daily-limit handling. Webhook delivery uses the versioned JSON contract in [WEBHOOKS.md](WEBHOOKS.md).
+
+## Webhooks
+
+**Send webhook** exports a versioned task/habit snapshot, including an optional external automation reference. It is available for tasks and assigned habits; private reflections and breach contents are excluded. Destinations are operator-configured and bound to one dynamic/owner. Both issuer and subject explicitly approve external sharing; either can withdraw it. Delivery is queued atomically, signed, retried with a stable ID, and shown separately from automation enqueueing in the app. See [WEBHOOKS.md](WEBHOOKS.md) for payload fields, receiver verification, configuration, consent, retention and rollout.
 
 ## Safety, checked on every run
 
@@ -87,7 +93,7 @@ The worker skips the run and records why when any of these hold:
 Further rules:
 - A rule never accepts an agreement or invitation, and never clears a pause.
 - Actions do not create events, so one rule never sets off another.
-- There is no code, no external call and no device control.
+- Actions execute predefined application behavior. The webhook action performs a guarded outbound HTTPS request; see WEBHOOKS.md.
 - A punishment task that a rule creates is an ordinary task. When it is done later, that is a normal event.
 
 ## Dry run
@@ -127,4 +133,4 @@ Further rules:
 
 - Thresholds on the points balance.
 - Rules on purchases.
-- Webhooks: #43, planned as a further action.
+- Inbound API tokens and broader integrations: #43.

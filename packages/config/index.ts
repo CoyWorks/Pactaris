@@ -11,6 +11,7 @@ export type InstanceConfig = {
   worker: { heartbeatFile: string; intervalSeconds: number };
   oidc?: { issuer: string; clientId: string };
   delegation?: { issuer: string; publicKeys: Record<string, string> };
+  webhooksFile?: string;
   storage?: { root: string; keyFile: string };
 };
 export class ConfigError extends Error { constructor(public field: string) { super('errors.config'); } }
@@ -70,6 +71,7 @@ export function parseConfig(value: unknown, development = false): InstanceConfig
   if (db.runtimeRole !== undefined) { runtimeRole = text(db.runtimeRole,'database.runtimeRole'); if (!/^[a-z_][a-z0-9_]{0,62}$/.test(runtimeRole)) invalid('database.runtimeRole'); }
   const migrationUrlFile = db.migrationUrlFile === undefined ? undefined : file(db.migrationUrlFile,'database.migrationUrlFile');
   return { instanceId, publicOrigin, listen: { address, port, ...(tls ? { tls } : {}) }, database: { url, maxConnections: integer(db.maxConnections, 'database.maxConnections', 1, 20), ...(runtimeRole ? { runtimeRole } : {}), ...(migrationUrlFile ? { migrationUrlFile } : {}), ...(db.backupUrlFile ? {backupUrlFile:file(db.backupUrlFile,'database.backupUrlFile')} : {}), ...(db.backupRole ? {backupRole:text(db.backupRole,'database.backupRole')} : {}) },
+    ...(c.webhooksFile ? {webhooksFile:file(c.webhooksFile,'webhooksFile')} : {}),
     ...(storage ? { storage } : {}),
     locale: { language, format, timeZone }, worker: { heartbeatFile: file(worker.heartbeatFile, 'worker.heartbeatFile'), intervalSeconds: integer(worker.intervalSeconds, 'worker.intervalSeconds', 5, 300) }, ...(oidc ? { oidc } : {}), ...(delegation ? { delegation } : {}) };
 }

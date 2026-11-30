@@ -1,16 +1,17 @@
 import React,{useEffect} from 'react';
 import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js';
 import type {AttachedAutomationAction,AttachedAutomationConfig,AutomationAction,AutomationTrigger} from '../../../packages/auth/automation.js';
+import {WebhookPicker} from './webhooks.js';
 import {ItemConditionEditor} from './item-condition.js';
 import {AutomationOutcomePicker} from './shop.js';
 import {WholeNumber} from './whole-number.js';
 
-const actionKey:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',reward:'automation.action.reward',notice:'automation.action.notice'};
-const blank=(action:AutomationAction):AttachedAutomationAction=>({action,points:action==='pointsAdd'||action==='pointsTake'?5:null,title:action==='punishment'||action==='reward'?'':null,description:''});
+const actionKey:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',reward:'automation.action.reward',webhook:'automation.action.webhook',notice:'automation.action.notice'};
+const blank=(action:AutomationAction):AttachedAutomationAction=>({action,points:action==='pointsAdd'||action==='pointsTake'?5:null,title:action==='punishment'||action==='reward'?'':null,description:'',...(action==='webhook'?{webhookId:'',webhookReference:''}:{})});
 
 /** Task-linked outcomes, configured with the item and applied once for each matching occurrence. */
-export function AttachedAutomationEditor({householdId,language,disabled,value,triggers,actions,completedActions,missedActions,onChange}: {
- householdId?:string;language:string;disabled:boolean;value:AttachedAutomationConfig|null;triggers:readonly AutomationTrigger[];actions:readonly AutomationAction[];
+export function AttachedAutomationEditor({householdId,csrfToken,language,disabled,value,triggers,actions,completedActions,missedActions,onChange}: {
+ householdId?:string;csrfToken?:string;language:string;disabled:boolean;value:AttachedAutomationConfig|null;triggers:readonly AutomationTrigger[];actions:readonly AutomationAction[];
  completedActions?:readonly AutomationAction[];missedActions?:readonly AutomationAction[];
  onChange:(value:AttachedAutomationConfig|null)=>void;
 }){
@@ -28,6 +29,7 @@ export function AttachedAutomationEditor({householdId,language,disabled,value,tr
     <label>{t('automation.then')}<select disabled={disabled||!actions.length} value={item.action} onChange={e=>{
      const next=[...list];next[index]=blank(e.target.value as AutomationAction);change(branch,next);
     }}>{options.map(action=><option key={action} value={action}>{t(actionKey[action])}</option>)}</select></label>
+    {item.action==='webhook'&&householdId&&csrfToken&&<><WebhookPicker householdId={householdId} csrfToken={csrfToken} language={language} disabled={disabled} value={item.webhookId} onChange={webhookId=>{const next=[...list];next[index]={...item,webhookId};change(branch,next);}}/><label>{t('webhook.reference')}<input maxLength={120} disabled={disabled} value={item.webhookReference??''} onChange={e=>{const next=[...list];next[index]={...item,webhookReference:e.target.value};change(branch,next);}}/></label></>}
     {(item.action==='pointsAdd'||item.action==='pointsTake')&&<label>{t('authority.amount')}<WholeNumber min={1} max={10000} disabled={disabled} value={item.points??5} onChange={n=>{
      const next=[...list];next[index]={...item,points:n};change(branch,next);
     }}/></label>}
