@@ -785,6 +785,13 @@
       "path": "migrations/instance/0080_item_conditions.sql",
       "sha256": "73cfdac9691231f3c47e722147e285f6a21ebfa131bca3426c2ea7f123421251",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0081_automation_catalog",
+      "path": "migrations/instance/0081_automation_catalog.sql",
+      "sha256": "56f1bb4f23e2bc8e88169e3bee816fc419cda650721b96139da083d3ec88027f",
+      "backwardCompatible": true
     }
   ]
 }

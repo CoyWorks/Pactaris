@@ -28,3 +28,10 @@ test('all item outcome migrations are registered with valid byte checksums',asyn
  const entries=await migrations(process.cwd(),'instance');
  for(const id of ['0078_attached_automations','0079_item_outcome_actions','0080_item_conditions'])assert.equal(entries.filter(e=>e.id===id).length,1);
 });
+
+test('catalogue rewards require a pinned selection; other actions reject one',()=>{
+ const ref={itemId:'11111111-1111-4111-8111-111111111111',version:'1'};
+ const reward={action:'reward',points:null,title:'An evening',description:'Saved terms',catalogSelection:ref};
+ assert.ok(validAttachedAutomationConfig({completed:[reward],missed:[]}));
+ for(const bad of [{...reward,catalogSelection:undefined},{...reward,catalogSelection:{...ref,version:'0'}},{...reward,points:5},{...reward,action:'notice'}])assert.equal(validAttachedAutomationConfig({completed:[bad],missed:[]}),false);
+});

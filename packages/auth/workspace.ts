@@ -2,7 +2,7 @@ import {containsDisguisedText} from './text.js';
 import {validTaskSchedule,type TaskSchedule} from './partner.js';
 import {uuid} from './delegation.js';
 import type {WorkspaceAction} from './workspace-actions.js';
-import {validAutomationFields,validAttachedAutomationConfig,type AutomationListing,type AutomationPreview} from './automation.js';
+import {validAutomationFields,validAutomationCatalogReference,validAttachedAutomationConfig,type AutomationListing,type AutomationPreview} from './automation.js';
 export {workspaceActions,isWorkspaceAction,type WorkspaceAction} from './workspace-actions.js';
 export class WorkspaceError extends Error{constructor(public kind:'invalid'|'denied'|'conflict'|'capacity'|'paused'|'horizon'|'unavailable'){super('workspace.'+kind);}}
 export type TaskFields={title:string;description:string;priority:'low'|'normal'|'high';dueAt:string|null;assignment:'unassigned'|'self'};
@@ -98,6 +98,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
  if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');
  if(action==='automationPreview'&&(value.fields as {condition?:{operator:string}}).condition?.operator&&((value.fields as {condition:{operator:string}}).condition.operator!=='always'))throw new WorkspaceError('invalid');
+ if(action==='automationSave'&&(value.fields as {action:string}).action==='reward'&&!validAutomationCatalogReference((value.fields as {catalogSelection?:unknown}).catalogSelection))throw new WorkspaceError('invalid');
  if(action==='automationState'&&(!uuid(value.ruleId)||!['active','paused','archived'].includes(String(value.state))))throw new WorkspaceError('invalid');
  if('automation'in value&&!validAttachedAutomationConfig(value.automation))throw new WorkspaceError('invalid');
  if(action==='workspaceChanges'&&value.cursor!==null&&!uuid(value.cursor))throw new WorkspaceError('invalid');

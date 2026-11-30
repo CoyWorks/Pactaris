@@ -26,6 +26,16 @@ export function PunishmentPicker({householdId,language,onPick}:{householdId:stri
  if(!items.length)return null;
  return <fieldset className="picker"><legend>{t('shop.fromList')}</legend><div className="chips">{items.map(item=><button type="button" key={item.itemId} onClick={()=>onPick(item)}>{item.title}</button>)}</div></fieldset>;
 }
+/** Select a private catalogue snapshot; it does not publish the source item. */
+export function AutomationOutcomePicker({householdId,language,kind,disabled,selection,onPick}:{householdId:string;language:string;selection?:{itemId:string;version:string};kind:'reward'|'consequence';disabled:boolean;onPick:(item:ShopItem)=>void}){
+ const t=createTranslator(language),{data,failed}=useShop(householdId,0),items=(data?.items??[]).filter(i=>i.kind===kind);
+ return <fieldset disabled={disabled} className="picker"><legend>{t('automation.catalogPick')}</legend>
+  {failed?<p role="alert">{t('errors.unavailable')}</p>:!data?<p role="status">{t('workspace.loading')}</p>:!items.length?<p>{t('automation.catalogEmpty')}</p>:
+   kind==='reward'?<select required value={selection?selection.itemId+':'+selection.version:''} onChange={e=>{const item=items.find(i=>i.itemId+':'+i.version===e.target.value);if(item)onPick(item);}}>
+    <option value="">{t('automation.rewardChoose')}</option>{items.map(item=><option key={item.itemId} value={item.itemId+':'+item.version}>{item.title}</option>)}
+   </select>:<div className="chips">{items.map(item=><button type="button" key={item.itemId} onClick={()=>onPick(item)}>{item.title}</button>)}</div>}
+ </fieldset>;
+}
 const stateKeys={requested:'shop.stateRequested',fulfilled:'shop.stateGranted',declined:'shop.stateDeclined',cancelled:'shop.stateCancelled',reversed:'shop.stateReversed',expired:'shop.stateExpired'} as const;
 type Editor={item?:ShopItem;fields:ShopFields;listed:boolean;autoGrant:boolean;weeklyLimit:number|null};
 export function ShopView({householdId,session,language,format,timeZone,isDom,onChanged}:{householdId:string;session:Session;language:string;format:string;timeZone:string;isDom:boolean;onChanged:()=>void}){

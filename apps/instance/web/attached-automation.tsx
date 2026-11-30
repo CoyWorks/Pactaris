@@ -2,14 +2,15 @@ import React,{useEffect} from 'react';
 import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js';
 import type {AttachedAutomationAction,AttachedAutomationConfig,AutomationAction,AutomationTrigger} from '../../../packages/auth/automation.js';
 import {ItemConditionEditor} from './item-condition.js';
+import {AutomationOutcomePicker} from './shop.js';
 import {WholeNumber} from './whole-number.js';
 
-const actionKey:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',notice:'automation.action.notice'};
-const blank=(action:AutomationAction):AttachedAutomationAction=>({action,points:action==='pointsAdd'||action==='pointsTake'?5:null,title:action==='punishment'?'':null,description:''});
+const actionKey:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',reward:'automation.action.reward',notice:'automation.action.notice'};
+const blank=(action:AutomationAction):AttachedAutomationAction=>({action,points:action==='pointsAdd'||action==='pointsTake'?5:null,title:action==='punishment'||action==='reward'?'':null,description:''});
 
 /** Task-linked outcomes, configured with the item and applied once for each matching occurrence. */
-export function AttachedAutomationEditor({language,disabled,value,triggers,actions,completedActions,missedActions,onChange}: {
- language:string;disabled:boolean;value:AttachedAutomationConfig|null;triggers:readonly AutomationTrigger[];actions:readonly AutomationAction[];
+export function AttachedAutomationEditor({householdId,language,disabled,value,triggers,actions,completedActions,missedActions,onChange}: {
+ householdId?:string;language:string;disabled:boolean;value:AttachedAutomationConfig|null;triggers:readonly AutomationTrigger[];actions:readonly AutomationAction[];
  completedActions?:readonly AutomationAction[];missedActions?:readonly AutomationAction[];
  onChange:(value:AttachedAutomationConfig|null)=>void;
 }){
@@ -30,6 +31,8 @@ export function AttachedAutomationEditor({language,disabled,value,triggers,actio
     {(item.action==='pointsAdd'||item.action==='pointsTake')&&<label>{t('authority.amount')}<WholeNumber min={1} max={10000} disabled={disabled} value={item.points??5} onChange={n=>{
      const next=[...list];next[index]={...item,points:n};change(branch,next);
     }}/></label>}
+    {householdId&&(item.action==='punishment'||item.action==='reward')&&<AutomationOutcomePicker householdId={householdId} language={language} kind={item.action==='reward'?'reward':'consequence'} selection={item.catalogSelection} disabled={disabled} onPick={picked=>{const next=[...list];next[index]={...item,title:picked.title,description:picked.description,...(item.action==='reward'?{catalogSelection:{itemId:picked.itemId,version:picked.version}}:{})};change(branch,next);}}/>}
+    {item.action==='reward'&&<p>{item.title||t('automation.rewardChoose')}</p>}
     {item.action==='punishment'&&<><label>{t('library.title')}<input required maxLength={120} disabled={disabled} value={item.title??''} onChange={e=>{
      const next=[...list];next[index]={...item,title:e.target.value};change(branch,next);
     }}/></label><label>{t('library.body')}<textarea maxLength={500} disabled={disabled} value={item.description} onChange={e=>{
@@ -43,6 +46,7 @@ export function AttachedAutomationEditor({language,disabled,value,triggers,actio
  };
  return <fieldset className="bare attached-automation" disabled={disabled}>
   <h3>{t('automation.itemOutcomes')}</h3><p className="muted">{t('automation.attachHelp')}</p><p className="muted">{t('automation.itemOutcomesHelp')}</p>
+  {actions.length===1&&actions[0]==='notice'&&<p className="muted">{t('automation.personalOnly')}</p>}
   {group('completed')}{showMissed&&group('missed')}
  </fieldset>;
 }

@@ -4,7 +4,7 @@ import {automationTriggers,personalOnlyTriggers,triggerItems,type AutomationActi
 import {Hint,Icon,Layer,useFleetingNotice} from './navigation.js';
 import {ItemConditionEditor} from './item-condition.js';
 import {WholeNumber} from './whole-number.js';
-import {PunishmentPicker} from './shop.js';
+import {AutomationOutcomePicker,PunishmentPicker} from './shop.js';
 import {PlanAlert} from './plans.js';
 import {Skeleton} from './today-habits.js';
 
@@ -14,7 +14,7 @@ import {Skeleton} from './today-habits.js';
 type Session={csrfToken:string};
 const triggerKeys:Record<AutomationTrigger,MessageKey>={taskDone:'automation.trigger.taskDone',taskLate:'automation.trigger.taskLate',habitReached:'automation.trigger.habitReached',
  habitMissed:'automation.trigger.habitMissed',breach:'automation.trigger.breach',ownTaskDone:'automation.trigger.ownTaskDone',routineDone:'automation.trigger.routineDone'};
-const actionKeys:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',notice:'automation.action.notice'};
+const actionKeys:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',reward:'automation.action.reward',notice:'automation.action.notice'};
 const outcomeKeys:Record<string,MessageKey>={applied:'automation.outcome.applied',paused:'automation.outcome.paused',noRight:'automation.outcome.noRight',pointsOff:'automation.outcome.pointsOff',
  blocked:'automation.outcome.blocked',dailyLimit:'automation.outcome.dailyLimit',plan:'automation.outcome.plan'};
 const errorKey=(data:Record<string,unknown>):MessageKey=>{
@@ -33,7 +33,7 @@ function summary(rule:{fields:AutomationFields;resourceTitle:string|null;subject
  const f=rule.fields;
  const when=t(triggerKeys[f.trigger])+(rule.resourceTitle?t('automation.itemSuffix',{title:rule.resourceTitle}):'')
   +(f.threshold>1||f.windowDays>1?t('automation.countSuffix',{count:f.threshold,days:f.windowDays}):'');
- const then=f.action==='punishment'?t('automation.punishmentNamed',{title:f.title??''}):f.action==='notice'?t(actionKeys.notice):t(f.action==='pointsAdd'?'automation.givePoints':'automation.takePoints',{count:f.points??0});
+ const then=f.action==='reward'?t('automation.rewardNamed',{title:f.title??''}):f.action==='punishment'?t('automation.punishmentNamed',{title:f.title??''}):f.action==='notice'?t(actionKeys.notice):t(f.action==='pointsAdd'?'automation.givePoints':'automation.takePoints',{count:f.points??0});
  return (self?'':rule.subjectName+t('catalog.separator'))+t('automation.whenThen',{when,then});
 }
 
@@ -87,7 +87,7 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[preview,setPreview]=useState<AutomationPreview>(),[operation]=useState(()=>crypto.randomUUID());
  const personal=f.subjectId===me.id,person=listing.people.find(p=>p.id===f.subjectId)??me;
  const triggers=automationTriggers.filter(x=>personal||!personalOnlyTriggers.includes(x));
- const actions:AutomationAction[]=personal?['notice']:listing.pointsEnabled?['pointsAdd','pointsTake','punishment','notice']:['punishment','notice'];
+ const actions:AutomationAction[]=personal?['notice']:listing.pointsEnabled?['pointsAdd','pointsTake','reward','punishment','notice']:['reward','punishment','notice'];
  const items=person.items.filter(i=>triggerItems[f.trigger].includes(i.kind));
  // Keep the fields consistent while choosing: a personal rule only notifies, an item belongs to its trigger.
  function change(next:Partial<AutomationFields>){
@@ -99,10 +99,11 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
    if(!own&&!listing.pointsEnabled&&(v.action==='pointsAdd'||v.action==='pointsTake'))v.action='punishment';
    if(!rule?.attachedTo&&v.resourceId&&!subject.items.some(i=>i.id===v.resourceId&&triggerItems[v.trigger].includes(i.kind)))v.resourceId=null;
    v.points=v.action==='pointsAdd'||v.action==='pointsTake'?(v.points??5):null;
-   if(v.action==='punishment'){v.title=v.title??'';}else{v.title=null;v.description='';}
+   if(v.action!=='reward')delete v.catalogSelection;
+   if(v.action==='punishment'||v.action==='reward'){v.title=v.title??'';}else{v.title=null;v.description='';}
    return v;});
  }
- const ready=!!f.name.trim()&&(f.action!=='punishment'||!!f.title?.trim());
+ const ready=!!f.name.trim()&&(!['punishment','reward'].includes(f.action)||!!f.title?.trim())&&(f.action!=='reward'||!!f.catalogSelection);
  const clean=():AutomationFields=>({...f,name:f.name.trim(),title:f.title===null?null:f.title.trim(),description:f.description.trim()});
  async function save(){
   if(busy||!ready)return;setBusy(true);setError(undefined);
@@ -141,6 +142,7 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
     <label>{t('automation.then')}<select value={f.action} onChange={e=>change({action:e.target.value as AutomationAction})}>
      {actions.map(x=><option key={x} value={x}>{t(actionKeys[x])}</option>)}</select></label>
     {f.points!==null&&<label>{t('authority.amount')}<WholeNumber value={f.points} min={1} max={10000} onChange={n=>change({points:n})}/></label>}
+    {f.action==='reward'&&<><AutomationOutcomePicker householdId={householdId} language={language} kind="reward" selection={f.catalogSelection} disabled={busy||!!archived} onPick={item=>change({title:item.title,description:item.description,catalogSelection:{itemId:item.itemId,version:item.version}})}/><p>{f.title||t('automation.rewardChoose')}</p><p className="muted">{t('automation.rewardHelp')}</p></>}
     {f.action==='punishment'&&<>
      <PunishmentPicker householdId={householdId} language={language} onPick={item=>change({title:item.title.slice(0,120),description:item.description.slice(0,500)})}/>
      <label>{t('library.title')}<input required maxLength={120} value={f.title??''} onChange={e=>change({title:e.target.value})}/></label>
