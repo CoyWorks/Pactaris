@@ -7,6 +7,7 @@ Functional reference checked 16 November 2026 using public first-party descripti
 | Daily/weekly habits and progress | #63; separate from one-off tasks #17 |
 | Minimum/maximum count goals, custom one-off due dates and per-habit timezone | #63, #17, #18 |
 | Reward/consequence catalogs, points spending and manual/automatic outcomes | #20, #64; advanced automation remains #39 |
+| Per-item completion and missed outcomes; count caps on extra habit completion | Attached item outcomes, with habit goals and `extraLimit` |
 | Rules and organization categories | #16, #27, #63, #64 |
 | Multiple partners and contextual switch use | Core relationship model #35 with consent #10 and visibility #9 |
 | Timely partner updates | #65 plus authorized task/progress/reward events |
@@ -24,6 +25,8 @@ Sources:
 - [Official homepage](https://obedienceapp.com/): testimonials and references to companion products; do not treat customer wishes as verified native functionality.
 
 The FAQ explains multi-partner and switch support; the project extends this into explicit many-participant dynamic spaces with independent technical rights. Basic progress charts belong in the core. Automatic outcomes require explicit prior configuration, current consent and pause guards; disabling them is always possible and withdrawal never earns a consequence.
+
+For task and habit outcomes, use the app's item editor rather than claiming screen-for-screen parity. Assigned tasks can have multiple completion and missed actions per occurrence. Habits provide minimum/maximum period goals and capped extra-completion points. The current model does not implement Obedience's full per-habit action condition language (`<`, `>`, and `!`) or a configurable count threshold for each individual task outcome; those remain possible follow-up work if the pilot needs those exact controls.
 
 Embrace is a separate companion journal product. Do not claim its full journaling feature set is native Obedience parity. Basic notes (#66) are distinct from optional richer journaling (#46). Free/paid capacities must account for habits, catalog entries and basic communication while preserving the usable free dynamic.
 

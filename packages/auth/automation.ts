@@ -15,8 +15,9 @@ export const triggerItems:Record<AutomationTrigger,readonly string[]>={taskDone:
 
 export type AutomationFields={name:string;subjectId:string;trigger:AutomationTrigger;resourceId:string|null;threshold:number;windowDays:number;
  action:AutomationAction;points:number|null;title:string|null;description:string;dailyLimit:number};
-/** A compact item-bound automation configured on the item's create form. The Instance supplies its identity and scope. */
-export type AttachedAutomationConfig={trigger:AutomationTrigger;threshold:number;windowDays:number;action:AutomationAction;points:number|null;title:string|null;description:string;dailyLimit:number};
+/** Item outcomes are authored as part of the item. The Instance derives each event and its scope. */
+export type AttachedAutomationAction={action:AutomationAction;points:number|null;title:string|null;description:string};
+export type AttachedAutomationConfig={completed:AttachedAutomationAction[];missed:AttachedAutomationAction[]};
 export type AutomationRun={outcome:AutomationOutcome;at:string;points:number|null};
 export type AutomationRule={ruleId:string;version:string;state:'active'|'paused'|'archived';mine:boolean;ownerId:string;ownerName:string;subjectId:string;subjectName:string;
  planPaused:boolean;attachedTo:{kind:string;id:string}|null;fields:AutomationFields;resourceTitle:string|null;runs:AutomationRun[]};
@@ -30,13 +31,16 @@ const text=(v:unknown,min:number,max:number,multiline=false)=>typeof v==='string
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 
 export function validAttachedAutomationConfig(v:unknown):v is AttachedAutomationConfig{
- if(!record(v)||Object.keys(v).sort().join(',')!=='action,dailyLimit,description,points,threshold,title,trigger,windowDays'||
-  !(automationTriggers as readonly unknown[]).includes(v.trigger)||!whole(v.threshold,1,50)||!whole(v.windowDays,1,30)||!whole(v.dailyLimit,1,20)||
-  !(automationActions as readonly unknown[]).includes(v.action)||!text(v.description,0,500,true))return false;
- const points=v.action==='pointsAdd'||v.action==='pointsTake';
- if(points?!whole(v.points,1,10000):v.points!==null)return false;
- if(v.action==='punishment'?!text(v.title,1,120):v.title!==null)return false;
- return v.action==='punishment'||v.description==='';
+ if(!record(v)||Object.keys(v).sort().join(',')!=='completed,missed'||!Array.isArray(v.completed)||!Array.isArray(v.missed)||
+  v.completed.length>10||v.missed.length>10||v.completed.length+v.missed.length===0)return false;
+ const validAction=(x:unknown):x is AttachedAutomationAction=>{
+  if(!record(x)||Object.keys(x).sort().join(',')!=='action,description,points,title'||!(automationActions as readonly unknown[]).includes(x.action)||!text(x.description,0,500,true))return false;
+  const points=x.action==='pointsAdd'||x.action==='pointsTake';
+  if(points?!whole(x.points,1,10000):x.points!==null)return false;
+  if(x.action==='punishment'?!text(x.title,1,120):x.title!==null)return false;
+  return x.action==='punishment'||x.description==='';
+ };
+ return v.completed.every(validAction)&&v.missed.every(validAction);
 }
 
 /** A rule's fields, strictly. Personal rules (subject = writer) are checked on the Instance, which knows the writer. */

@@ -116,7 +116,7 @@ function HabitForm({habit,subjectId,householdId,session,language,timeZone,canOut
     <label><input type="radio" name="mode" checked={fields.mode==='minimum'} onChange={()=>set('mode','minimum')}/>{t('routines.minimum')}</label>
     <label><input type="radio" name="mode" checked={fields.mode==='maximum'} onChange={()=>{set('mode','maximum');set('extraPoints',null);set('extraLimit',null);}}/>{t('routines.maximum')}</label></fieldset>
    <label>{t('routines.target')}<input type="number" inputMode="numeric" min={fields.mode==='minimum'?1:0} max={1000} required disabled={busy} value={fields.target} onChange={e=>set('target',Number(e.target.value))}/></label>
-   {!habit&&<AttachedAutomationEditor language={language} disabled={busy} value={automation} onChange={value=>{setAutomation(value);operation.current=undefined;}} triggers={['habitReached','habitMissed']} actions={canOutcomes?['notice','pointsAdd','pointsTake','punishment']:['notice']}/>}
+   {!habit&&<AttachedAutomationEditor language={language} disabled={busy} value={automation} onChange={value=>{setAutomation(value);operation.current=undefined;}} triggers={['habitReached','habitMissed']} actions={['notice']}/>}
    {canOutcomes&&<><h3>{t('habits.outcomes')}</h3><Hint label={t('hint.more')}>{t('habits.outcomesHelp')}</Hint>
     <label>{t('habits.rewardPoints')}<input type="number" inputMode="numeric" min={1} max={10000} disabled={busy} value={fields.rewardPoints??''} onChange={e=>set('rewardPoints',number(e.target.value))}/></label>
     <label>{t('habits.penaltyPoints')}<input type="number" inputMode="numeric" min={1} max={10000} disabled={busy} value={fields.penaltyPoints??''} onChange={e=>set('penaltyPoints',number(e.target.value))}/></label>
