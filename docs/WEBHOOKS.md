@@ -78,3 +78,10 @@ Original adapters follow the providers' public request contracts; no third-party
 - [signal-cli-rest-api bridge](https://github.com/bbernhard/signal-cli-rest-api).
 
 The queue is at least once. Discord, Telegram and Signal do not consume our Standard JSON delivery-ID deduplication contract; an acknowledgement lost after acceptance can produce a duplicate chat message. Repository verification uses synthetic endpoints and an injected transport, not real accounts/channels. A real provider/bridge smoke test remains an operator/user deployment check. Additional application types should extend the small config/format adapter modules and their tests; no arbitrary scripts or executable templates are accepted.
+
+
+## Gateway response contract
+
+`webhookList` returns `status: "listed"`. `webhookConsent`, `webhookSave`, `webhookState` and `webhookTest` return `status: "applied"`; destination mutations also return a refreshed listing. The Instance transport normalizes the management acknowledgement after its transaction commits, including receipt retries. The gateway verifies the exact action-specific status before forwarding the bounded, validated listing. A previous discriminator mismatch caused valid reads/saves to surface as “temporarily unavailable” and left **Add destination** disabled. Updating both the Instance and gateway fixes this without a database migration. The private response budget covers the bounded destination, relationship and delivery-history arrays.
+
+The real PostgreSQL/private-HTTPS/browser-API regression scenario exercises listing, encrypted creation and retry, sharing approval, synthetic test queueing, disable, delete and refresh, including the management capability flag and exclusion of saved secrets. Provider delivery remains a separate acceptance step.

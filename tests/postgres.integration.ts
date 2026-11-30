@@ -362,7 +362,9 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
   const signer=new DelegationSigner(config),services:InstanceHouseholds[]=[],proofStores:ProofStore[]=[];
   for(const [i,component] of [a,b].entries()){
    const cfg=parseConfig(JSON.parse(await readFile('config/instance.example.json','utf8')));cfg.instanceId=ids[i]!;cfg.delegation={issuer:config.publicOrigin,publicKeys:{'gateway-v1':publicKey}};
-   const proofStore=new ProofStore(join(folder,'proofs-'+i),randomBytes(32).toString('hex'));proofStores.push(proofStore);
+   const storageKey=randomBytes(32).toString('hex'),storageKeyFile=join(folder,'storage-'+i+'.key');await writeFile(storageKeyFile,storageKey,{mode:0o600});
+   cfg.storage={root:join(folder,'proofs-'+i),keyFile:storageKeyFile};
+   const proofStore=new ProofStore(cfg.storage.root,storageKey);proofStores.push(proofStore);
    const service=new InstanceHouseholds(component.pool,cfg,proofStore);services.push(service);
    const app=createApp(cfg,()=>requireSchema(component.pool,'instance'),undefined,service);
    const server=https.createServer({key:await readFile(keyFile),cert:await readFile(certificate)},app);servers.push(server);
@@ -1339,6 +1341,25 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
   const wsMember=(await client.summary(wsOwner.id,wsPlacement))!.membershipId!,wsBase='/api/households/'+wsHome.householdId+'/workspace';
   const wsRead=(session=wsSession,filter='open',after?:string)=>api(wsBase+'?filter='+filter+(after?'&after='+after:''),'GET',undefined,session);
   const wsPost=(action:string,input:Record<string,unknown>={},session=wsSession)=>api(wsBase+'/'+action,'POST',{operationId:randomUUID(),...input},session);
+  await (async function verifyIntegrationHttpContract(){
+   // Exercise the actual browser API -> signed private HTTPS -> Instance path,
+   // including the status discriminator checked before private result parsing.
+   const listed=await wsPost('webhookList');assert.equal(listed.status,200,JSON.stringify(listed.data));assert.equal(listed.data.status,'listed');assert.equal(listed.data.webhooks.canManage,true);assert.deepEqual(listed.data.webhooks.destinations,[]);
+   const id=randomUUID(),settings={settings:{type:'json',url:'https://hooks.example.com/private-fixture-path',secret:'ab'.repeat(32),bearerToken:'fixture-bearer'},includeDescription:true};
+   const input={operationId:id,destinationId:null,version:null,name:'HTTP integration fixture',type:'json',relationshipId:null,config:settings};
+   const created=await wsPost('webhookSave',input);assert.equal(created.status,200,JSON.stringify(created.data));assert.equal(created.data.status,'applied');assert.equal(created.data.webhooks.canManage,true);assert.equal(created.data.webhooks.destinations[0].id,id);
+   assert.ok(!JSON.stringify(created.data).includes('private-fixture-path'));assert.ok(!JSON.stringify(created.data).includes('fixture-bearer'));assert.ok(!JSON.stringify(created.data).includes('ab'.repeat(32)));
+   const retry=await wsPost('webhookSave',input);assert.equal(retry.status,200);assert.equal(retry.data.status,'applied');assert.equal(retry.data.webhooks.destinations[0].version,'1');
+   // A valid, bounded destination list can exceed the former 16 KiB transport budget.
+   const legacyRows=(await wsDb.owner.query("INSERT INTO pactaris.webhook_destinations(household_id,id,owner_id,name,origin,fingerprint) SELECT $1,gen_random_uuid(),$2,repeat('x',80),'https://hooks.example.com',repeat('a',64) FROM generate_series(1,99) RETURNING id",[wsHome.householdId,wsMember])).rows.map(r=>r.id);
+   const populated=await wsPost('webhookList');assert.equal(populated.status,200);assert.equal(populated.data.webhooks.destinations.length,100);assert.ok(Buffer.byteLength(JSON.stringify(populated.data))>16384);
+   await wsDb.owner.query('DELETE FROM pactaris.webhook_destinations WHERE household_id=$1 AND id=ANY($2::uuid[])',[wsHome.householdId,legacyRows]);
+   const consent=await wsPost('webhookConsent',{destinationId:id,allowed:true});assert.equal(consent.status,200);assert.equal(consent.data.status,'applied');assert.equal(consent.data.webhooks.destinations[0].consented,true);
+   const tested=await wsPost('webhookTest',{destinationId:id,version:'1'});assert.equal(tested.status,200,JSON.stringify(tested.data));assert.equal(tested.data.status,'applied');assert.equal(tested.data.webhooks.deliveries[0].isTest,true);assert.equal(tested.data.webhooks.deliveries[0].state,'pending');
+   const disabled=await wsPost('webhookState',{destinationId:id,version:'1',state:'disabled'});assert.equal(disabled.status,200);assert.equal(disabled.data.status,'applied');assert.equal(disabled.data.webhooks.destinations[0].enabled,false);
+   const removed=await wsPost('webhookState',{destinationId:id,version:'2',state:'deleted'});assert.equal(removed.status,200);assert.equal(removed.data.status,'applied');assert.deepEqual(removed.data.webhooks.destinations,[]);
+   const refreshed=await wsPost('webhookList');assert.equal(refreshed.status,200);assert.equal(refreshed.data.status,'listed');assert.equal(refreshed.data.webhooks.canManage,true);
+  })();
   const wsFields={title:'My first protocol preparation',description:'Private preparation\nSecond line',priority:'normal',dueAt:'2020-01-02T11:00:00.000Z',assignment:'unassigned'};
   const wsEpoch=async(session=wsSession)=>{const h=(await wsRead(session)).data.household;return {epoch:h.epoch,memberEpoch:h.memberEpoch};};
   let ws=await wsRead();assert.equal(ws.status,200);assert.equal(ws.data.household.memberCount,1);assert.equal(ws.data.household.canEdit,true);assert.deepEqual(ws.data.tasks,[]);
