@@ -287,3 +287,7 @@ fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .points-stepper .points-total strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .points-stepper .points-pending{font-size:.8rem}
 .points-stepper [role="alert"]{flex-basis:100%}
+
+.integration-settings .card-list>li>div{width:100%;min-width:0;overflow-wrap:anywhere}
+.integration-settings button{margin:.25rem .4rem .25rem 0}
+.webhook-history{overflow-x:auto;max-width:100%}.webhook-history table{width:100%;border-collapse:collapse;font-size:.85rem}.webhook-history th,.webhook-history td{padding:.5rem;text-align:left;border-bottom:1px solid var(--line)}.webhook-history td:first-child{overflow-wrap:anywhere;min-width:9rem}.webhook-history td span{display:block;color:var(--muted)}

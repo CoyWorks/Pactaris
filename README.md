@@ -107,7 +107,7 @@ Everyday owner-only workspace (0.8.0-alpha.1): [WORKSPACE_TASKS.md](docs/WORKSPA
 
 Doms and subs, one-time consent per link, delegation, ranking, points and punishments: [HOUSEHOLD_AUTHORITY.md](docs/HOUSEHOLD_AUTHORITY.md).
 
-Signed outbound automation webhooks and the versioned task/habit JSON contract: [WEBHOOKS.md](docs/WEBHOOKS.md).
+In-app relationship destinations for Discord, Telegram, Signal bridge and signed JSON automation webhooks: [WEBHOOKS.md](docs/WEBHOOKS.md).
 
 Notifications, push delivery and the plan for native Android and iOS apps: [NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 

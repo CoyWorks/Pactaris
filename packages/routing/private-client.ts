@@ -309,7 +309,7 @@ export class PrivateWorkspaceClient{
    }
    if(['sessionSave','sessionNote','sessionDelete'].includes(action)){if(!uuid(r.sessionId))throw Error('routing.response');return {...out,sessionId:r.sessionId};}
    if(action==='automationSave'||action==='automationState'){if(!uuid(r.ruleId))throw Error('routing.response');return {...out,ruleId:r.ruleId};}
-   if(action==='webhookList'||action==='webhookConsent'){const {webhookListing}=await import('../auth/webhooks.js');return {...out,webhooks:webhookListing(r.webhooks)};}
+   if(action==='webhookList'||action==='webhookConsent'||action==='webhookSave'||action==='webhookState'||action==='webhookTest'){const {webhookListing}=await import('../auth/webhooks.js');return {...out,webhooks:webhookListing(r.webhooks)};}
    if(action==='automationList'){const {automationListing}=await import('../auth/automation.js');return {...out,automation:automationListing(r.automation)};}
    if(action==='automationPreview'){const {automationPreview}=await import('../auth/automation.js');return {...out,preview:automationPreview(r.preview)};}
    if(action==='planFrozenList'){

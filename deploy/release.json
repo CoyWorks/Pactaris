@@ -799,6 +799,13 @@
       "path": "migrations/instance/0082_automation_webhooks.sql",
       "sha256": "bda8fba503cd43b42f40c8655d131c0dd2636b338afce8ad09b2fafdf0a30bec",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0083_integration_destinations",
+      "path": "migrations/instance/0083_integration_destinations.sql",
+      "sha256": "1cd1bb369f8447345b896a1a1b90b8bc97cbc53502a30db006e68096a7666533",
+      "backwardCompatible": true
     }
   ]
 }

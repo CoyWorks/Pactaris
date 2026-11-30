@@ -1,3 +1,4 @@
+import {IntegrationsPanel} from './integrations.js';
 import {PlanHorizonProvider,useHorizonDateTime} from './plan-horizon.js';
 import {useWorkspaceChanges} from './workspace-changes.js';
 import {PersonalSeriesPanel} from './personal-series.js';
@@ -293,6 +294,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
      onChange={event=>setPointsDraft({...pointsDraft??data.pointsSettings!,version:pointsDraft?.version??h.version,label:event.target.value})}/></label>
     <button type="submit" disabled={blocked||!pointsDraft}>{t('workspace.saveSettings')}</button>
    </form>}
+   <IntegrationsPanel householdId={householdId} csrfToken={session.csrfToken} language={language} blocked={blocked}/>
    <TermsForm householdId={householdId} session={session} language={language} terms={terms} onSaved={()=>setTermsReload(v=>v+1)}/>
    <button type="button" className="danger" onClick={onLeave}>{t('onboarding.leave')}</button>{children}</section>}
   </SafetyProvider>
