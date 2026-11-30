@@ -1,12 +1,13 @@
 // Automation rules (#39, docs/AUTOMATION.md): "when this happens [N times within D days], then do that".
 // Shared between the gateway, the private client and the app. The Instance re-checks everything when it runs.
+import {validWebhookId,validWebhookReference} from './webhooks.js';
 import {uuid} from './delegation.js';
 
 export const automationTriggers=['taskDone','taskLate','habitReached','habitMissed','breach','ownTaskDone','routineDone'] as const;
 export type AutomationTrigger=typeof automationTriggers[number];
 /** Triggers about one's own private items: only for a personal rule. */
 export const personalOnlyTriggers:readonly AutomationTrigger[]=['ownTaskDone','routineDone'];
-export const automationActions=['pointsAdd','pointsTake','punishment','reward','notice'] as const;
+export const automationActions=['pointsAdd','pointsTake','punishment','reward','notice','webhook'] as const;
 export type AutomationAction=typeof automationActions[number];
 export const automationOutcomes=['applied','paused','noRight','pointsOff','blocked','dailyLimit','plan'] as const;
 export type AutomationOutcome=typeof automationOutcomes[number];
@@ -14,7 +15,7 @@ export type AutomationOutcome=typeof automationOutcomes[number];
 export const triggerItems:Record<AutomationTrigger,readonly string[]>={taskDone:['series'],taskLate:['series'],habitReached:['habit'],habitMissed:['habit'],breach:[],ownTaskDone:['ownSeries'],routineDone:['routine']};
 
 export type AutomationFields={name:string;subjectId:string;trigger:AutomationTrigger;resourceId:string|null;threshold:number;windowDays:number;
- action:AutomationAction;points:number|null;title:string|null;description:string;dailyLimit:number;catalogSelection?:AutomationCatalogReference;condition?:ItemCondition};
+ action:AutomationAction;points:number|null;title:string|null;description:string;dailyLimit:number;catalogSelection?:AutomationCatalogReference;webhookId?:string;webhookReference?:string;condition?:ItemCondition};
 export type AutomationCatalogReference={itemId:string;version:string};
 export function validAutomationCatalogReference(v:unknown):v is AutomationCatalogReference{
  return record(v)&&Object.keys(v).sort().join(',')==='itemId,version'&&uuid(v.itemId)&&typeof v.version==='string'&&/^[1-9][0-9]{0,14}$/.test(v.version);
@@ -31,7 +32,7 @@ export function itemConditionUnits(c:ItemCondition,total:number,goal:number):num
  return c.operator==='always'?1:c.operator==='<'?Number(n<c.count):c.operator==='>'?Number(n>c.count):Math.min(c.limit,Math.max(0,n-c.count));
 }
 /** Item outcomes are authored as part of the item. The Instance derives each event and its scope. */
-export type AttachedAutomationAction={action:AutomationAction;points:number|null;title:string|null;description:string;catalogSelection?:AutomationCatalogReference;condition?:ItemCondition};
+export type AttachedAutomationAction={action:AutomationAction;points:number|null;title:string|null;description:string;catalogSelection?:AutomationCatalogReference;webhookId?:string;webhookReference?:string;condition?:ItemCondition};
 export type AttachedAutomationConfig={completed:AttachedAutomationAction[];missed:AttachedAutomationAction[]};
 export type AutomationRun={outcome:AutomationOutcome;at:string;points:number|null};
 export type AutomationRule={ruleId:string;version:string;state:'active'|'paused'|'archived';mine:boolean;ownerId:string;ownerName:string;subjectId:string;subjectName:string;
@@ -49,19 +50,21 @@ export function validAttachedAutomationConfig(v:unknown):v is AttachedAutomation
  if(!record(v)||Object.keys(v).sort().join(',')!=='completed,missed'||!Array.isArray(v.completed)||!Array.isArray(v.missed)||
   v.completed.length>10||v.missed.length>10||v.completed.length+v.missed.length===0)return false;
  const validAction=(x:unknown):x is AttachedAutomationAction=>{
-  if(!record(x)||Object.keys(x).filter(k=>k!=='condition'&&k!=='catalogSelection').sort().join(',')!=='action,description,points,title'||('condition'in x&&!validItemCondition(x.condition))||!(automationActions as readonly unknown[]).includes(x.action)||!text(x.description,0,500,true))return false;
+  if(!record(x)||Object.keys(x).filter(k=>k!=='condition'&&k!=='catalogSelection'&&k!=='webhookId'&&k!=='webhookReference').sort().join(',')!=='action,description,points,title'||('condition'in x&&!validItemCondition(x.condition))||!(automationActions as readonly unknown[]).includes(x.action)||!text(x.description,0,500,true))return false;
   if(x.action==='reward'?!validAutomationCatalogReference(x.catalogSelection):'catalogSelection'in x)return false;
+  if(x.action==='webhook'?(!validWebhookId(x.webhookId)||!validWebhookReference(x.webhookReference)):('webhookId'in x||'webhookReference'in x))return false;
   const points=x.action==='pointsAdd'||x.action==='pointsTake';
   if(points?!whole(x.points,1,10000):x.points!==null)return false;
   if((x.action==='punishment'||x.action==='reward')?!text(x.title,1,120):x.title!==null)return false;
-  return x.action==='punishment'||x.action==='reward'||x.description==='';
+  return x.action==='punishment'||x.action==='reward'||x.action==='webhook'||x.description==='';
  };
  return v.completed.every(validAction)&&v.missed.every(validAction);
 }
 
 /** A rule's fields, strictly. Personal rules (subject = writer) are checked on the Instance, which knows the writer. */
 export function validAutomationFields(f:unknown):f is AutomationFields{
- if(!record(f)||Object.keys(f).filter(k=>k!=='condition'&&k!=='catalogSelection').sort().join(',')!=='action,dailyLimit,description,name,points,resourceId,subjectId,threshold,title,trigger,windowDays')return false;
+ if(!record(f)||Object.keys(f).filter(k=>k!=='condition'&&k!=='catalogSelection'&&k!=='webhookId'&&k!=='webhookReference').sort().join(',')!=='action,dailyLimit,description,name,points,resourceId,subjectId,threshold,title,trigger,windowDays')return false;
+ if(f.action==='webhook'?(!validWebhookId(f.webhookId)||!validWebhookReference(f.webhookReference)):('webhookId'in f||'webhookReference'in f))return false;
  if('catalogSelection'in f&&(f.action!=='reward'||!validAutomationCatalogReference(f.catalogSelection)))return false;
  if('condition'in f&&!validItemCondition(f.condition))return false;
  if(!text(f.name,1,80)||!uuid(f.subjectId)||!(automationTriggers as readonly unknown[]).includes(f.trigger)||(f.resourceId!==null&&!uuid(f.resourceId))
@@ -71,7 +74,7 @@ export function validAutomationFields(f:unknown):f is AutomationFields{
  const points=f.action==='pointsAdd'||f.action==='pointsTake';
  if(points?!whole(f.points,1,10000):f.points!==null)return false;
  if((f.action==='punishment'||f.action==='reward')?!text(f.title,1,120):f.title!==null)return false;
- if(f.action!=='punishment'&&f.action!=='reward'&&f.description!=='')return false;
+ if(f.action!=='punishment'&&f.action!=='reward'&&f.action!=='webhook'&&f.description!=='')return false;
  return true;
 }
 

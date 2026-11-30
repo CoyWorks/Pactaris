@@ -1,3 +1,4 @@
+import {syncWebhookEndpoints} from './webhook-delivery.js';
 import {canonicalRelationship} from '../../packages/auth/relationships.js';
 import type pg from 'pg';
 import type {InstanceConfig} from '../../packages/config/index.js';
@@ -25,6 +26,11 @@ export class InstanceWorkspace{
    const command='SELECT pactaris.workspace_command($1,$2,$3,$4,$5,$6,$7)';
    const unread=action==='workspaceRead'
     ?` || jsonb_build_object('hasUnreadTaskInbox',pactaris.workspace_has_unread($1,$2,$3,($6::jsonb->>'membershipId')::uuid))`:'';
+   if(action==='webhookList'||action==='webhookConsent'){
+    await syncWebhookEndpoints(db,this.config);
+    const result=await db.query('SELECT pactaris.webhook_command($1,$2,$3,$4,$5) AS result',[householdId,this.config.instanceId,verified.accountId,input,action==='webhookConsent']);
+    await db.query('COMMIT');return result.rows[0].result as WorkspaceResult;
+   }
    if(action==='workspaceChanges'){
     const result=await db.query<{changes:{cursor:string;changed:('workspace'|'tasks'|'notices'|'routines'|'library'|'dynamic'|'catalog')[]}}>('SELECT pactaris.workspace_change_check($1,$2,$3,$4,$5) AS changes',[householdId,this.config.instanceId,verified.accountId,input.membershipId,input.cursor]);
     const row=result.rows[0];if(!row)throw new WorkspaceError('unavailable');await db.query('COMMIT');

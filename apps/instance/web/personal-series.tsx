@@ -62,7 +62,7 @@ export function PersonalSeriesPanel({base,csrfToken,language,format,timeZone,ref
     </select></label>
     <ScheduleEditor schedule={editor.schedule} timeZone={timeZone} language={language} disabled={blocked}
      personal onChange={schedule=>setEditor({...editor,schedule})}/>
-    {!editor.series&&<AttachedAutomationEditor language={language} disabled={blocked} value={editor.automation??null} onChange={automation=>setEditor({...editor,automation})} triggers={['ownTaskDone']} actions={['notice']}/>}
+    {!editor.series&&<AttachedAutomationEditor householdId={base.split('/')[3]??''} csrfToken={csrfToken} language={language} disabled={blocked} value={editor.automation??null} onChange={automation=>setEditor({...editor,automation})} triggers={['ownTaskDone']} actions={['notice','webhook']}/>}
     {!editor.series&&<CalendarPrivacyField language={language} checked={!!editor.hide} onChange={hide=>setEditor({...editor,hide})}/>}
     <button type="submit" disabled={!editor.schedule}>{t('workspace.saveTask')}</button>
     <button type="button" onClick={()=>setEditor(undefined)}>{t('onboarding.cancel')}</button>

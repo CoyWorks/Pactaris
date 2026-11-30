@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {createTranslator,formatTime,type MessageKey} from '../../../packages/i18n/index.js';
 import {automationTriggers,personalOnlyTriggers,triggerItems,type AutomationAction,type AutomationFields,type AutomationListing,type AutomationPreview,type AutomationRule,type AutomationTrigger} from '../../../packages/auth/automation.js';
 import {Hint,Icon,Layer,useFleetingNotice} from './navigation.js';
+import {WebhookPicker,WebhooksPanel} from './webhooks.js';
 import {ItemConditionEditor} from './item-condition.js';
 import {WholeNumber} from './whole-number.js';
 import {AutomationOutcomePicker,PunishmentPicker} from './shop.js';
@@ -14,7 +15,7 @@ import {Skeleton} from './today-habits.js';
 type Session={csrfToken:string};
 const triggerKeys:Record<AutomationTrigger,MessageKey>={taskDone:'automation.trigger.taskDone',taskLate:'automation.trigger.taskLate',habitReached:'automation.trigger.habitReached',
  habitMissed:'automation.trigger.habitMissed',breach:'automation.trigger.breach',ownTaskDone:'automation.trigger.ownTaskDone',routineDone:'automation.trigger.routineDone'};
-const actionKeys:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',reward:'automation.action.reward',notice:'automation.action.notice'};
+const actionKeys:Record<AutomationAction,MessageKey>={pointsAdd:'automation.action.pointsAdd',pointsTake:'automation.action.pointsTake',punishment:'automation.action.punishment',reward:'automation.action.reward',webhook:'automation.action.webhook',notice:'automation.action.notice'};
 const outcomeKeys:Record<string,MessageKey>={applied:'automation.outcome.applied',paused:'automation.outcome.paused',noRight:'automation.outcome.noRight',pointsOff:'automation.outcome.pointsOff',
  blocked:'automation.outcome.blocked',dailyLimit:'automation.outcome.dailyLimit',plan:'automation.outcome.plan'};
 const errorKey=(data:Record<string,unknown>):MessageKey=>{
@@ -33,7 +34,7 @@ function summary(rule:{fields:AutomationFields;resourceTitle:string|null;subject
  const f=rule.fields;
  const when=t(triggerKeys[f.trigger])+(rule.resourceTitle?t('automation.itemSuffix',{title:rule.resourceTitle}):'')
   +(f.threshold>1||f.windowDays>1?t('automation.countSuffix',{count:f.threshold,days:f.windowDays}):'');
- const then=f.action==='reward'?t('automation.rewardNamed',{title:f.title??''}):f.action==='punishment'?t('automation.punishmentNamed',{title:f.title??''}):f.action==='notice'?t(actionKeys.notice):t(f.action==='pointsAdd'?'automation.givePoints':'automation.takePoints',{count:f.points??0});
+ const then=f.action==='webhook'?t('automation.action.webhook'):f.action==='reward'?t('automation.rewardNamed',{title:f.title??''}):f.action==='punishment'?t('automation.punishmentNamed',{title:f.title??''}):f.action==='notice'?t(actionKeys.notice):t(f.action==='pointsAdd'?'automation.givePoints':'automation.takePoints',{count:f.points??0});
  return (self?'':rule.subjectName+t('catalog.separator'))+t('automation.whenThen',{when,then});
 }
 
@@ -53,7 +54,7 @@ export function AutomationsView({householdId,session,language,format,timeZone}:{
   {rule.runs[0]&&<span className="muted">{t('automation.lastRun',{time:formatTime(new Date(rule.runs[0].at),format,timeZone),outcome:t(outcomeKeys[rule.runs[0].outcome]??'automation.outcome.applied')})}</span>}
  </span><Icon name="chevron"/></button></li>;
  return <section className="plain">
-  <Hint label={t('hint.more')}>{t('automation.help')}</Hint>
+  <Hint label={t('hint.more')}>{t('automation.help')}</Hint><WebhooksPanel householdId={householdId} csrfToken={session.csrfToken} language={language}/>
   <div className="chips"><button type="button" aria-pressed={!archived} onClick={()=>setArchived(false)}>{t('automation.current')}</button><button type="button" aria-pressed={archived} onClick={()=>setArchived(true)}>{t('automation.archived')}</button></div>
   {!archived&&<div className="workspace-actions"><button type="button" onClick={()=>setEditing('new')}><Icon name="plus"/>{t('automation.new')}</button></div>}
   {notice&&<p role="status">{t(notice)}</p>}
@@ -87,23 +88,25 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[preview,setPreview]=useState<AutomationPreview>(),[operation]=useState(()=>crypto.randomUUID());
  const personal=f.subjectId===me.id,person=listing.people.find(p=>p.id===f.subjectId)??me;
  const triggers=automationTriggers.filter(x=>personal||!personalOnlyTriggers.includes(x));
- const actions:AutomationAction[]=personal?['notice']:listing.pointsEnabled?['pointsAdd','pointsTake','reward','punishment','notice']:['reward','punishment','notice'];
+ const actions:AutomationAction[]=(personal?['notice','webhook']:listing.pointsEnabled?['pointsAdd','pointsTake','reward','punishment','notice','webhook']:['reward','punishment','notice','webhook']) as AutomationAction[];
+ const availableActions=actions.filter(action=>action!=='webhook'||!rule?.attachedTo||['taskDone','taskLate','ownTaskDone','habitReached','habitMissed'].includes(f.trigger));
  const items=person.items.filter(i=>triggerItems[f.trigger].includes(i.kind));
- // Keep the fields consistent while choosing: a personal rule only notifies, an item belongs to its trigger.
+ // Keep the fields consistent while choosing: personal actions cannot grant outcomes; an item belongs to its trigger.
  function change(next:Partial<AutomationFields>){
   setPreview(undefined);
   setF(old=>{const v={...old,...next};
    const subject=listing.people.find(p=>p.id===v.subjectId)??me,own=v.subjectId===me.id;
    if(!own&&personalOnlyTriggers.includes(v.trigger))v.trigger='habitMissed';
-   if(own&&v.action!=='notice')v.action='notice';
+   if(own&&v.action!=='notice'&&v.action!=='webhook')v.action='notice';
    if(!own&&!listing.pointsEnabled&&(v.action==='pointsAdd'||v.action==='pointsTake'))v.action='punishment';
    if(!rule?.attachedTo&&v.resourceId&&!subject.items.some(i=>i.id===v.resourceId&&triggerItems[v.trigger].includes(i.kind)))v.resourceId=null;
    v.points=v.action==='pointsAdd'||v.action==='pointsTake'?(v.points??5):null;
+   if(v.action!=='webhook'){delete v.webhookId;delete v.webhookReference;}else{v.webhookId??='';v.webhookReference??='';if(!['taskDone','taskLate','habitReached','habitMissed','ownTaskDone'].includes(v.trigger)){v.trigger=own?'ownTaskDone':'taskDone';v.resourceId=null;}}
    if(v.action!=='reward')delete v.catalogSelection;
-   if(v.action==='punishment'||v.action==='reward'){v.title=v.title??'';}else{v.title=null;v.description='';}
+   if(v.action==='punishment'||v.action==='reward'){v.title=v.title??'';}else{v.title=null;if(v.action!=='webhook')v.description='';}
    return v;});
  }
- const ready=!!f.name.trim()&&(!['punishment','reward'].includes(f.action)||!!f.title?.trim())&&(f.action!=='reward'||!!f.catalogSelection);
+ const ready=!!f.name.trim()&&(!['punishment','reward'].includes(f.action)||!!f.title?.trim())&&(f.action!=='reward'||!!f.catalogSelection)&&(f.action!=='webhook'||!!f.webhookId);
  const clean=():AutomationFields=>({...f,name:f.name.trim(),title:f.title===null?null:f.title.trim(),description:f.description.trim()});
  async function save(){
   if(busy||!ready)return;setBusy(true);setError(undefined);
@@ -140,7 +143,8 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
     </fieldset>
     {rule?.attachedTo&&<ItemConditionEditor language={language} disabled={busy||!!archived} value={f.condition} onChange={condition=>change({condition})}/>}
     <label>{t('automation.then')}<select value={f.action} onChange={e=>change({action:e.target.value as AutomationAction})}>
-     {actions.map(x=><option key={x} value={x}>{t(actionKeys[x])}</option>)}</select></label>
+     {availableActions.map(x=><option key={x} value={x}>{t(actionKeys[x])}</option>)}</select></label>
+    {f.action==='webhook'&&<><WebhookPicker householdId={householdId} csrfToken={session.csrfToken} language={language} disabled={busy||!!archived} value={f.webhookId} onChange={webhookId=>change({webhookId})}/><label>{t('webhook.reference')}<input maxLength={120} value={f.webhookReference??''} onChange={e=>change({webhookReference:e.target.value})}/></label><label>{t('webhook.message')}<textarea maxLength={500} value={f.description} onChange={e=>change({description:e.target.value})}/></label></>}
     {f.points!==null&&<label>{t('authority.amount')}<WholeNumber value={f.points} min={1} max={10000} onChange={n=>change({points:n})}/></label>}
     {f.action==='reward'&&<><AutomationOutcomePicker householdId={householdId} language={language} kind="reward" selection={f.catalogSelection} disabled={busy||!!archived} onPick={item=>change({title:item.title,description:item.description,catalogSelection:{itemId:item.itemId,version:item.version}})}/><p>{f.title||t('automation.rewardChoose')}</p><p className="muted">{t('automation.rewardHelp')}</p></>}
     {f.action==='punishment'&&<>

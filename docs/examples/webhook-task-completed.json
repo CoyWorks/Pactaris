@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "11111111-1111-4111-8111-111111111111",
+  "type": "taskDone",
+  "occurredAt": "2026-11-30T17:55:00Z",
+  "dynamic": {"id": "22222222-2222-4222-8222-222222222222"},
+  "automation": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "version": "1",
+    "name": "Task completion workflow",
+    "reference": "CRM-TAK-1842",
+    "message": "Ready for the next workflow step",
+    "condition": {"operator": "always", "basis": "total", "count": 0, "limit": 1}
+  },
+  "source": {
+    "creator": {"membershipId": "44444444-4444-4444-8444-444444444444", "displayName": "Alex"},
+    "subject": {"membershipId": "55555555-5555-4555-8555-555555555555", "displayName": "Sam"},
+    "resource": {
+      "kind": "assignedTask",
+      "id": "66666666-6666-4666-8666-666666666666",
+      "version": "4",
+      "title": "Complete the agreed task",
+      "description": "The instructions needed by the external workflow.",
+      "state": "done",
+      "priority": "high",
+      "dueAt": "2026-11-30T18:00:00Z",
+      "availableAt": "2026-11-30T17:00:00Z",
+      "seriesId": "77777777-7777-4777-8777-777777777777",
+      "occurrenceDate": "2026-11-30",
+      "schedule": {"period":"daily","startDate":"2026-11-01","endDate":null,"timeZone":"Europe/Amsterdam","availableTime":"18:00","dueMinutes":60,"weekdays":[]},
+      "proofRequired": true,
+      "configuredReward": {"points": 5,"catalogue": {"title":"Choose a film","description":"An agreed movie evening"}}
+    }
+  }
+}

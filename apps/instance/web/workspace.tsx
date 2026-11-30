@@ -297,7 +297,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
    <button type="button" className="danger" onClick={onLeave}>{t('onboarding.leave')}</button>{children}</section>}
   </SafetyProvider>
   {editor&&<Layer title={t(editor.taskId?'workspace.taskDetails':'workspace.addPrivateTask')} backLabel={t('nav.back')} onClose={()=>setEditor(undefined)} status={<>{error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}</>}>
-   <TaskEditor key={editor.taskId??'new'} isNew={!editor.taskId} fields={editor.fields} language={language} disabled={blocked} onCancel={()=>setEditor(undefined)} onSave={(fields,hide,automation)=>{void change(editor.taskId?'taskUpdate':'taskCreate',{...safety,fields,...(editor.taskId?{taskId:editor.taskId,version:editor.version}:automation?{automation}:{})},undefined,
+   <TaskEditor householdId={householdId} csrfToken={session.csrfToken} key={editor.taskId??'new'} isNew={!editor.taskId} fields={editor.fields} language={language} disabled={blocked} onCancel={()=>setEditor(undefined)} onSave={(fields,hide,automation)=>{void change(editor.taskId?'taskUpdate':'taskCreate',{...safety,fields,...(editor.taskId?{taskId:editor.taskId,version:editor.version}:automation?{automation}:{})},undefined,
      hide&&!editor.taskId?result=>markCalendar(householdId,session.csrfToken,'task',String(result.taskId),true):undefined);}}
     onArchive={editor.taskId?()=>{const taskId=editor.taskId!,version=editor.version!;setEditor(undefined);pendingKind.current='taskArchive';schedule({id:taskId,message:t('tasks.archived'),run:()=>{void change('taskArchive',{taskId,version});}});}:undefined}/>
   </Layer>}
@@ -312,7 +312,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
   </Sheet>}
  </div>;
 }
-function TaskEditor({fields,language,disabled,onCancel,onSave,onArchive,isNew=false}:{fields:TaskFields;language:string;disabled:boolean;onCancel:()=>void;onSave:(fields:TaskFields,hide:boolean,automation:AttachedAutomationConfig|null)=>void;onArchive?:()=>void;isNew?:boolean}){
+function TaskEditor({householdId,csrfToken,fields,language,disabled,onCancel,onSave,onArchive,isNew=false}:{householdId:string;csrfToken:string;fields:TaskFields;language:string;disabled:boolean;onCancel:()=>void;onSave:(fields:TaskFields,hide:boolean,automation:AttachedAutomationConfig|null)=>void;onArchive?:()=>void;isNew?:boolean}){
  const t=createTranslator(language),[value,setValue]=useState(fields),[hide,setHide]=useState(false),[automation,setAutomation]=useState<AttachedAutomationConfig|null>(null);
  const dateInput=(date:string|null)=>{if(!date)return '';const d=new Date(date),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);};
  const maxDue=useHorizonDateTime(dateInput(fields.dueAt));
@@ -323,7 +323,7 @@ function TaskEditor({fields,language,disabled,onCancel,onSave,onArchive,isNew=fa
   <label>{t('workspace.dueAt')}<input type="datetime-local" max={maxDue} disabled={disabled} value={dateInput(value.dueAt)} onChange={e=>{const date=e.target.value?new Date(e.target.value):null;if(!date||Number.isFinite(date.getTime()))setValue(v=>({...v,dueAt:date?.toISOString()??null}));}}/></label>
   <label>{t('workspace.assignment')}<select disabled={disabled} value={value.assignment} onChange={e=>setValue(v=>({...v,assignment:e.target.value as TaskFields['assignment']}))}><option value="unassigned">{t('workspace.unassigned')}</option><option value="self">{t('workspace.self')}</option></select></label>
   {isNew&&<CalendarPrivacyField language={language} checked={hide} disabled={disabled} onChange={setHide}/>}
-  {isNew&&<AttachedAutomationEditor language={language} disabled={disabled} value={automation} onChange={setAutomation} triggers={['ownTaskDone']} actions={['notice']}/>}
+  {isNew&&<AttachedAutomationEditor householdId={householdId} csrfToken={csrfToken} language={language} disabled={disabled} value={automation} onChange={setAutomation} triggers={['ownTaskDone']} actions={['notice','webhook']}/>}
   <button type="submit" disabled={disabled}>{t('workspace.saveTask')}</button><button type="button" disabled={disabled} onClick={onCancel}>{t('onboarding.cancel')}</button>{onArchive&&<button type="button" className="danger" disabled={disabled} onClick={onArchive}>{t('workspace.archive')}</button>}
  </form>;
 }

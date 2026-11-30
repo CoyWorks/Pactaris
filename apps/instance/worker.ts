@@ -4,6 +4,7 @@ import { loadConfig } from '../../packages/config/index.js';
 import { requireSchema } from '../../packages/db/migrations.js';
 import { database } from '../../packages/db/index.js';
 import { loadProofStore, sweepProofs } from './proof.js';
+import {deliverWebhooks} from './webhook-delivery.js';
 import { InstanceMaintenance } from './maintenance.js';
 
 // Each scheduler call is one atomic, bounded database job. No browser polling dependency.
@@ -35,6 +36,8 @@ async function tick() {
     if(sessions.rowCount){for(let n=0;n<16&&!stopped;n++){const result=await db.pool.query('SELECT pactaris.run_session_reminders($1) AS processed',[config.instanceId]);if(!result.rows[0].processed)break;}}
     const automation=await db.pool.query("SELECT 1 FROM pactaris_meta.migrations WHERE component='instance' AND id='0077_automation'");
     if(automation.rowCount){for(let n=0;n<16&&!stopped;n++){const result=await db.pool.query('SELECT pactaris.run_automation($1) AS processed',[config.instanceId]);if(!result.rows[0].processed)break;}}
+    const hooks=await db.pool.query("SELECT 1 FROM pactaris_meta.migrations WHERE component='instance' AND id='0082_automation_webhooks'");
+    if(hooks.rowCount)await deliverWebhooks(db.pool,config);
   } } catch { state = 'unavailable'; }
   await mkdir(dirname(config.worker.heartbeatFile), { recursive: true, mode: 0o700 });
   const temp = config.worker.heartbeatFile + '.tmp';

@@ -1,3 +1,4 @@
+import type {WebhookListing} from './webhooks.js';
 import {containsDisguisedText} from './text.js';
 import {validTaskSchedule,type TaskSchedule} from './partner.js';
 import {uuid} from './delegation.js';
@@ -39,7 +40,7 @@ export type PlanUsage=Record<string,{used:number;limit:number}>;
 export const planFreezeKinds=['series','habit','routine','shop'] as const;
 export type PlanFreezeKind=typeof planFreezeKinds[number];
 export type PlanFrozenGroup={kind:PlanFreezeKind;personId:string|null;personName:string|null;limit:number;items:{id:string;title:string;frozen:boolean}[]};
-export type WorkspaceResult={automation?:AutomationListing;preview?:AutomationPreview;ruleId?:string;session?:PlaySession;sessionId?:string;planner?:Planner;usage?:PlanUsage;frozen?:PlanFrozenGroup[];householdId:string;operationId:string;actorMembershipId:string;status:'listed'|'applied';taskId?:string;task?:TaskDetail;
+export type WorkspaceResult={webhooks?:WebhookListing;automation?:AutomationListing;preview?:AutomationPreview;ruleId?:string;session?:PlaySession;sessionId?:string;planner?:Planner;usage?:PlanUsage;frozen?:PlanFrozenGroup[];householdId:string;operationId:string;actorMembershipId:string;status:'listed'|'applied';taskId?:string;task?:TaskDetail;
  household?:{name:string;timeZone:string;version:string;canEdit:boolean;status:'active'|'paused';epoch:string;memberEpoch:string;selfPaused:boolean;memberCount:number};
  series?:PersonalSeries[];pointsSettings?:PointsSettings;hasUnreadTaskInbox?:boolean;changeCursor?:string;changed?:('workspace'|'tasks'|'notices'|'routines'|'library'|'dynamic'|'catalog')[];counts?:{open:number;done:number;overdue:number;unassigned:number};tasks?:TaskSummary[];nextCursor?:string|null};
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -85,6 +86,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='sessionRead'||action==='sessionDelete')names.push('sessionId');
  if(action==='sessionSave')names.push('sessionId','version','fields','members');
  if(action==='sessionNote')names.push('sessionId','section','text');
+ if(action==='webhookConsent')names.push('destinationId','allowed');
  if(action==='automationList')names.push('archived');
  if(action==='automationSave')names.push('ruleId','version','fields');
  if(action==='automationState')names.push('ruleId','version','state');
@@ -94,6 +96,7 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='taskCreate'&&'automation'in value)names.push('automation');
  if(action==='taskComplete')names.push('epoch','memberEpoch');
  if(Object.keys(value).sort().join(',')!==names.sort().join(',')||['taskId','after','seriesId'].some(k=>k in value&&!uuid(value[k]))||['version','epoch','memberEpoch'].some(k=>k in value&&!((action==='sessionSave'||action==='automationSave')&&k==='version')&&!version(value[k])))throw new WorkspaceError('invalid');
+ if(action==='webhookConsent'&&(!uuid(value.destinationId)||typeof value.allowed!=='boolean'))throw new WorkspaceError('invalid');
  if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
  if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');
