@@ -35,7 +35,9 @@ export class InstanceWorkspace{
     if(action==='webhookTest'){const t=createTranslator(this.config.locale.language);prepared={testPayload:{schemaVersion:1,id:input.operationId,type:'test',occurredAt:new Date().toISOString(),dynamic:{id:householdId},automation:{name:t('integration.testTitle'),reference:'',message:''},source:{subject:{displayName:t('integration.testPerson')},resource:{kind:'test',title:t('integration.testTitle'),description:t('integration.testDetails')}}}};}
     const safeInput={...input,...(action==='webhookSave'?{config:input.config===null?null:{}}:{})};
     const result=await db.query('SELECT pactaris.webhook_manage($1,$2,$3,$4,$5,$6,$7) AS result',[householdId,this.config.instanceId,verified.accountId,action,safeInput,prepared,fingerprint]);
-    await db.query('COMMIT');const out=result.rows[0].result as WorkspaceResult;if(out.webhooks)out.webhooks.canManage=!!this.config.storage;return out;
+    await db.query('COMMIT');
+    // The command returns a refreshed listing; the transport acknowledges this mutation.
+    const out=result.rows[0].result as WorkspaceResult;out.status='applied';if(out.webhooks)out.webhooks.canManage=!!this.config.storage;return out;
    }
    if(action==='webhookList'||action==='webhookConsent'){
     await syncWebhookEndpoints(db,this.config);
