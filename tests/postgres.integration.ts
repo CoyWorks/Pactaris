@@ -2089,6 +2089,18 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      const resumed=await direct();assert.equal(resumed.status,200);
      assert.equal((await au(A,'pointsAdjust',{subjectId:D.member,points:5,reason:'Good week'})).status,200);
      assert.equal((await view(D)).myPoints,'5');
+     // Exact set is an audited adjustment. A retry applies it only once and a stale balance conflicts.
+     const setId=randomUUID(),setBody={operationId:setId,subjectId:D.member,targetBalance:8,expectedBalance:'5',reason:'Set test balance'};
+     assert.equal((await au(A,'pointsSet',setBody)).status,200);
+     assert.equal((await au(A,'pointsSet',setBody)).status,200);
+     assert.equal((await view(D)).myPoints,'8');
+     assert.equal((await au(A,'pointsSet',{subjectId:D.member,targetBalance:9,expectedBalance:'5',reason:''})).status,409);
+     assert.equal((await au(B,'pointsSet',{subjectId:D.member,targetBalance:9,expectedBalance:'8',reason:''})).status,404);
+     const simultaneous=await Promise.all([6,7].map(targetBalance=>au(A,'pointsSet',{subjectId:D.member,targetBalance,expectedBalance:'8',reason:''})));
+     assert.deepEqual(simultaneous.map(x=>x.status).sort(),[200,409]);
+     const afterSet=(await view(D)).myPoints;
+     assert.equal((await au(A,'pointsSet',{subjectId:D.member,targetBalance:5,expectedBalance:afterSet,reason:''})).status,200);
+     assert.equal((await view(D)).myPoints,'5');
      assert.equal((await au(B,'pointsAdjust',{subjectId:D.member,points:5,reason:''})).status,404);
      const punishment=await au(A,'punishmentGive',{subjectId:D.member,title:'Write lines',description:'Fifty times',exchangeId:null});
      assert.equal(punishment.status,200,JSON.stringify(punishment.data));assert.equal((await read(D,punishment.data.resourceId)).state,'assigned');

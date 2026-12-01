@@ -34,7 +34,7 @@ const count=(v:unknown):v is string=>typeof v==='string'&&/^(0|[1-9][0-9]{0,14})
 const rank=(v:unknown)=>v===null||(Number.isInteger(v)&&(v as number)>=1&&(v as number)<=99);
 const shapes:Record<AuthorityAction,string[]>={authorityList:[],linkInvite:['subId','label'],linkAccept:['linkId','version'],linkDecline:['linkId','version'],
  linkEnd:['linkId','version'],linkSettings:['linkId','version','private','canSpendPoints','canPropose'],delegationSet:['linkId','delegateId','version','tasks','approve','outcomes','endsAt'],
- delegationRevoke:['delegationId','version'],rankSet:['subjectId','rank'],visibilitySet:['subsVisible','version'],pointsAdjust:['subjectId','points','reason'],
+ delegationRevoke:['delegationId','version'],rankSet:['subjectId','rank'],visibilitySet:['subsVisible','version'],pointsAdjust:['subjectId','points','reason'],pointsSet:['subjectId','targetBalance','expectedBalance','reason'],
  punishmentGive:['subjectId','title','description','exchangeId'],habitList:[],habitSave:['habitId','subjectId','version','fields'],
  habitState:['habitId','version','state'],habitRecord:['habitId','count'],habitReverse:['entryId'],habitBreakAdd:['habitId','start','end'],habitBreakCancel:['habitId','breakId'],progressList:[],
  shopList:[],shopSave:['itemId','version','fields','listed','autoGrant','weeklyLimit'],shopArchive:['itemId','version'],shopBuy:['itemId','version'],
@@ -84,6 +84,7 @@ export function authorityInput(action:AuthorityAction,value:unknown):Record<stri
  if(action==='rankSet'&&!rank(v.rank))bad();
  if(action==='visibilitySet'&&typeof v.subsVisible!=='boolean')bad();
  if(action==='pointsAdjust'&&(!Number.isInteger(v.points)||v.points===0||Math.abs(v.points as number)>10000||!documentText(v.reason,200,true)))bad();
+ if(action==='pointsSet'&&(!Number.isInteger(v.targetBalance)||(v.targetBalance as number)<0||(v.targetBalance as number)>10000||!count(v.expectedBalance)||!documentText(v.reason,200,true)))bad();
  if(action==='punishmentGive'&&(!documentText(v.title,120)||!documentText(v.description,500,true,true)||(v.exchangeId!==null&&!uuid(v.exchangeId))))bad();
  const lower:Record<string,unknown>={};
  for(const key of ['operationId','subId','linkId','delegateId','delegationId','subjectId','exchangeId','habitId','entryId','itemId','toId','transferId'])if(typeof v[key]==='string')lower[key]=(v[key] as string).toLowerCase();

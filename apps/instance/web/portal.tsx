@@ -187,7 +187,7 @@ export function Portal({language,format,timeZone}:{language:string;format:string
     <DeleteAccountPanel csrfToken={session.csrfToken} language={language}/>
   </main>;
   if(selectedId)return <main className="app">{problem}{error&&<p role="alert">{t(error)}</p>}
-    {selected&&<HouseholdWorkspace key={session.account.id+':'+selectedId} householdId={selectedId} session={session} language={language} format={displayFormat} avatar={avatar} onLeave={()=>setConfirmLeave(true)}>
+    {selected&&<HouseholdWorkspace key={session.account.id+':'+selectedId} householdId={selectedId} session={session} language={language} format={displayFormat} personalTimeZone={displayZone} avatar={avatar} onLeave={()=>setConfirmLeave(true)}>
       {confirmLeave&&<div className="notice"><p>{t('onboarding.leaveConfirm')}</p><button type="button" onClick={()=>{void leave();}} disabled={busy}>{t('onboarding.leaveConfirmButton')}</button><button type="button" onClick={()=>setConfirmLeave(false)} disabled={busy}>{t('onboarding.cancel')}</button></div>}
     </HouseholdWorkspace>}
     {leavePending&&<div role="status"><p>{t('onboarding.leavePending')}</p><button type="button" onClick={()=>{void leave();}} disabled={busy}>{t('onboarding.retry')}</button></div>}
