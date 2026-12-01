@@ -35,6 +35,10 @@ jobs:
       - run: npm run test:integration
         env:
           TEST_DATABASE_URL: postgresql://postgres:fixture-only-admin-password@127.0.0.1:5432/postgres
+      - name: Generate schema documentation
+        run: npm run schema:snapshot && git diff -- docs/schema/instance.md
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:fixture-only-admin-password@127.0.0.1:5432/postgres
       - run: npm run schema:check
         env:
           TEST_DATABASE_URL: postgresql://postgres:fixture-only-admin-password@127.0.0.1:5432/postgres
