@@ -39,9 +39,9 @@ test('standing authority inputs bind exact direction, policy version and mode; r
 test('only the recipient sees adoption; standing direction and direct mode are explicit',()=>{
  const policy={policyId:randomUUID(),version:'1',agreementLabel:'Scoped agreement',creatorName:'Creator',assigneeName:'Recipient',agreementId:offer.agreementId,agreementVersion:'1',creatorId:randomUUID(),assigneeId:offer.assigneeId,mode:'direct' as const,state:'proposed' as const,epoch:'1',safetyVersion:'a'.repeat(32)};
  const render=(actorId:string)=>renderToStaticMarkup(React.createElement(AssignmentPolicies,{policies:[policy],actorId,blocked:false,language:'en',onAction:()=>{}}));
- assert.match(render(policy.assigneeId),/Adopt this standing task authority/);
- assert.doesNotMatch(render(policy.creatorId),/Adopt this standing task authority/);
- assert.match(render(policy.assigneeId),/no acceptance per task/);assert.match(render(policy.creatorId),/Revoke or decline authority/);
+ assert.match(render(policy.assigneeId),/Accept permission to receive tasks/);
+ assert.doesNotMatch(render(policy.creatorId),/Accept permission to receive tasks/);
+ assert.match(render(policy.assigneeId),/no acceptance per task/);assert.match(render(policy.creatorId),/Withdraw or decline permission/);
 });
 
 test('personal to-do query is supported without client-selected membership authority',()=>{
