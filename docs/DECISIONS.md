@@ -1,6 +1,6 @@
 # Decisions and remaining implementation choices
 
-Updated 16 November 2026. Current user decisions override earlier planning alternatives.
+Updated 1 December 2026. Current user decisions override earlier planning alternatives.
 
 ## Confirmed
 
@@ -20,6 +20,7 @@ Updated 16 November 2026. Current user decisions override earlier planning alter
 | Localization | English-only initially, mandatory key catalogs and independent locale/timezone from M0 |
 | Changes | Approximately 60-second visible-app checks plus opt-in Web Push; no permanent-socket requirement |
 | Plans | Free/paid entitlement architecture in core; prices/exact capacities not finalized |
+| User experience | Guide people through app workflows in plain language, one decision at a time; explain the result before saving. See [ADR 0002](adr/0002-guided-user-experience.md). |
 
 ## To resolve during implementation
 
