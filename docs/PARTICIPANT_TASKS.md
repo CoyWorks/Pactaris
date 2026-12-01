@@ -1,5 +1,7 @@
 # Participant task workflow — 0.12.0-alpha.1
 
+When giving a new task directly, the app guides the creator through the recipient and task, its schedule and proof requirement, and the optional rewards and automation outcomes. The final step shows the selected recipient, timing and proof requirement before the task is given. Editing an existing series and advanced individual offers retain their existing forms.
+
 First bounded partner lifecycle slice of #17. Existing owner-only private/unassigned/self-directed tasks remain separate and do not require a partner. The new Participant tasks section handles explicit shared offers; it does not publish private tasks or expose a household-wide board.
 
 ## Owner direction superseding the default workflow
