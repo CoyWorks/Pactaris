@@ -1,4 +1,5 @@
 import {IntegrationsPanel} from './integrations.js';
+import {TimeZoneField} from './time-zone-field.js';
 import {PlanHorizonProvider,useHorizonDateTime} from './plan-horizon.js';
 import {useWorkspaceChanges} from './workspace-changes.js';
 import {PersonalSeriesPanel} from './personal-series.js';
@@ -280,7 +281,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
    {view==='relationships'&&h&&<Relationships householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone}/>}
    {view==='settings'&&h&&<section><PlanPanel householdId={householdId} csrfToken={session.csrfToken} language={language} format={format} timeZone={h.timeZone}/>{h.canEdit?<form onSubmit={e=>{e.preventDefault();const current=settings??{name:h.name,timeZone:h.timeZone,version:h.version};void change('settingsUpdate',{...current,name:current.name.trim(),timeZone:current.timeZone.trim()});}}>
     <label>{t('onboarding.name')}<input required maxLength={120} disabled={blocked} value={settings?.name??h.name} onChange={e=>setSettings(old=>({...old??{name:h.name,timeZone:h.timeZone,version:h.version},name:e.target.value}))}/></label>
-    <label>{t('workspace.timeZone')}<input required maxLength={100} disabled={blocked} value={settings?.timeZone??h.timeZone} onChange={e=>setSettings(old=>({...old??{name:h.name,timeZone:h.timeZone,version:h.version},timeZone:e.target.value}))}/></label><Hint label={t('hint.more')}>{t('workspace.timeZoneHelp')}</Hint><button type="submit" disabled={blocked}>{t('workspace.saveSettings')}</button>
+    <TimeZoneField language={language} label="workspace.timeZone" disabled={blocked} value={settings?.timeZone??h.timeZone} onChange={zone=>setSettings(old=>({...old??{name:h.name,timeZone:h.timeZone,version:h.version},timeZone:zone}))}/><Hint label={t('hint.more')}>{t('workspace.timeZoneHelp')}</Hint><button type="submit" disabled={blocked}>{t('workspace.saveSettings')}</button>
    </form>:<p>{t('workspace.settingsDenied')}</p>}
    {h.canEdit&&data?.pointsSettings&&<form onSubmit={event=>{
     event.preventDefault();

@@ -1716,6 +1716,10 @@
   "automation.help": "Rules that act by themselves: when something happens (a number of times within some days), then something follows. A Dom writes rules about a sub; you can write rules about yourself, which only notify you. Subs see every rule about them and what it did. Every run checks pauses, current rights and blocked activities again; a rule never accepts anything or clears a pause.",
   "automation.attachHelp": "This automation belongs to the item and does not use your plan's extra automation allowance.",
   "automation.itemOutcomes": "Rewards and consequences",
+  "automation.routineNotifications": "Notification when completed",
+  "automation.routineNotificationsHelp": "You can add a notification for yourself. It does not use your plan's extra automation allowance.",
+  "automation.personalTaskActions": "When this task is completed",
+  "automation.personalTaskActionsHelp": "You can add a notification or send a webhook. These actions do not use your plan's extra automation allowance.",
   "automation.itemOutcomesHelp": "Choose additional actions when the task is done or missed, or when a habit period reaches or misses its goal. These actions do not use the standalone automation allowance. Edit saved actions in Dynamic → Automations.",
   "automation.attachComplete": "When completed",
   "automation.attachMissed": "When missed",
@@ -1948,7 +1952,7 @@
   "guided.routineReviewWhen": "Schedule: {period} · Time zone: {timezone}",
   "guided.routineReviewDate": "Day: {date}",
   "guided.routineReviewDays": "Days: {days}",
-  "guided.routineReviewGoal": "Goal: {mode} {target} times per period",
+  "guided.routineReviewGoal": "Goal: {mode} {target, plural, one {# time} other {# times}} per period",
   "guided.routineReviewResponse": "Answer type: {response}",
   "guided.routineSavedDraft": "This is saved as a draft. Start it when you are ready."
 }
