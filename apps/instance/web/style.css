@@ -283,7 +283,7 @@ fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .planner-day.drop-target,.planner-cell.drop-target{outline:2px dashed var(--accent,#6b4fd1);outline-offset:2px;border-radius:12px}
 .planner-row.movable{flex-wrap:wrap}.planner-move-date{display:grid;gap:.25rem;flex:1 0 100%;margin:.25rem 0 .5rem}
 .note-text{white-space:pre-wrap;color:var(--text)}.planner-add-session{display:inline-flex;align-items:center;gap:.25rem;margin-left:auto}
-.points-stepper{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:.5rem 0}
+.points-stepper{margin:.5rem 0}.points-controls{display:flex;align-items:center;gap:.75rem}.points-save-status{min-height:1.2em;line-height:1.2}
 .points-stepper .points-total{display:flex;align-items:baseline;gap:.35rem;min-width:6rem;justify-content:center}
 .points-stepper .points-total strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .points-stepper .points-pending{font-size:.8rem}

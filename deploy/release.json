@@ -813,6 +813,13 @@
       "path": "migrations/instance/0084_points_set.sql",
       "sha256": "88c25719139570ac69b8bab10c7ee8e817c4409db7db1afe7e33d873d04e258a",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0085_negative_points",
+      "path": "migrations/instance/0085_negative_points.sql",
+      "sha256": "9b25529930811241fc2baba14cd4ef726e91c6ffe7fb40b521800d23a5896b66",
+      "backwardCompatible": true
     }
   ]
 }

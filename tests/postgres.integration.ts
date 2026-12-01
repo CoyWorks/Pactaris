@@ -2101,6 +2101,16 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      const afterSet=(await view(D)).myPoints;
      assert.equal((await au(A,'pointsSet',{subjectId:D.member,targetBalance:5,expectedBalance:afterSet,reason:''})).status,200);
      assert.equal((await view(D)).myPoints,'5');
+     // Negative balances are visible through authority, inbox and shop; corrections and set use the real value.
+     assert.equal((await au(A,'pointsSet',{subjectId:D.member,targetBalance:-5,expectedBalance:'5',reason:''})).status,200);
+     assert.equal((await view(D)).myPoints,'-5');
+     assert.equal((await view(A)).powers.find((x:any)=>x.membershipId===D.member).points,'-5');
+     assert.equal((await post(D,'partnerPoints',{})).data.balance,'-5');
+     const negativeShop=await api(base+'/authority/shop','GET',undefined,D.session);assert.equal(negativeShop.status,200);assert.equal(negativeShop.data.balance,'-5');
+     assert.equal((await au(A,'pointsAdjust',{subjectId:D.member,points:3,reason:''})).status,200);
+     assert.equal((await view(D)).myPoints,'-2');
+     assert.equal((await au(A,'pointsSet',{subjectId:D.member,targetBalance:5,expectedBalance:'-2',reason:''})).status,200);
+     assert.equal((await view(D)).myPoints,'5');
      assert.equal((await au(B,'pointsAdjust',{subjectId:D.member,points:5,reason:''})).status,404);
      const punishment=await au(A,'punishmentGive',{subjectId:D.member,title:'Write lines',description:'Fifty times',exchangeId:null});
      assert.equal(punishment.status,200,JSON.stringify(punishment.data));assert.equal((await read(D,punishment.data.resourceId)).state,'assigned');

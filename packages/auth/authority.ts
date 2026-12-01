@@ -31,6 +31,7 @@ export class AuthorityError extends Error{constructor(public kind:'invalid'|'den
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const instant=(v:unknown):v is string=>typeof v==='string'&&v.length<=40&&Number.isFinite(Date.parse(v));
 const count=(v:unknown):v is string=>typeof v==='string'&&/^(0|[1-9][0-9]{0,14})$/.test(v);
+const balance=(v:unknown):v is string=>typeof v==='string'&&/^(0|-?[1-9][0-9]{0,14})$/.test(v);
 const rank=(v:unknown)=>v===null||(Number.isInteger(v)&&(v as number)>=1&&(v as number)<=99);
 const shapes:Record<AuthorityAction,string[]>={authorityList:[],linkInvite:['subId','label'],linkAccept:['linkId','version'],linkDecline:['linkId','version'],
  linkEnd:['linkId','version'],linkSettings:['linkId','version','private','canSpendPoints','canPropose'],delegationSet:['linkId','delegateId','version','tasks','approve','outcomes','endsAt'],
@@ -84,7 +85,7 @@ export function authorityInput(action:AuthorityAction,value:unknown):Record<stri
  if(action==='rankSet'&&!rank(v.rank))bad();
  if(action==='visibilitySet'&&typeof v.subsVisible!=='boolean')bad();
  if(action==='pointsAdjust'&&(!Number.isInteger(v.points)||v.points===0||Math.abs(v.points as number)>10000||!documentText(v.reason,200,true)))bad();
- if(action==='pointsSet'&&(!Number.isInteger(v.targetBalance)||(v.targetBalance as number)<0||(v.targetBalance as number)>10000||!count(v.expectedBalance)||!documentText(v.reason,200,true)))bad();
+ if(action==='pointsSet'&&(!Number.isInteger(v.targetBalance)||(v.targetBalance as number)<-10000||(v.targetBalance as number)>10000||!balance(v.expectedBalance)||!documentText(v.reason,200,true)))bad();
  if(action==='punishmentGive'&&(!documentText(v.title,120)||!documentText(v.description,500,true,true)||(v.exchangeId!==null&&!uuid(v.exchangeId))))bad();
  const lower:Record<string,unknown>={};
  for(const key of ['operationId','subId','linkId','delegateId','delegationId','subjectId','exchangeId','habitId','entryId','itemId','toId','transferId'])if(typeof v[key]==='string')lower[key]=(v[key] as string).toLowerCase();
@@ -103,7 +104,7 @@ export function authorityOutput(action:AuthorityAction,input:Record<string,unkno
  const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
  if(action==='shopList'){
   const n=(x:unknown,max:number)=>Number.isInteger(x)&&(x as number)>=0&&(x as number)<=max;
-  if(!count(v.balance)||typeof v.canSpend!=='boolean'||typeof v.pointsEnabled!=='boolean')bad();
+  if(!balance(v.balance)||typeof v.canSpend!=='boolean'||typeof v.pointsEnabled!=='boolean')bad();
   Object.assign(out,{balance:v.balance,canSpend:v.canSpend,pointsEnabled:v.pointsEnabled});
   const fields=(x:Record<string,unknown>)=>{if(!documentText(x.title,120)||!documentText(x.description,500,true,true)||!n(x.points,1000000))bad();};
   out.offers=list(v.offers,100,x=>{fields(x);
@@ -125,7 +126,7 @@ export function authorityOutput(action:AuthorityAction,input:Record<string,unkno
   if(!day(v.today)||typeof v.subsVisible!=='boolean')bad();
   out.today=v.today;out.subsVisible=v.subsVisible;
   out.people=list(v.people,50,x=>{
-   if(!uuid(x.membershipId)||!name(x.name)||!rank(x.rank)||typeof x.self!=='boolean'||!count(x.balance)||!Number.isInteger(x.openTasks)||(x.openTasks as number)<0||
+   if(!uuid(x.membershipId)||!name(x.name)||!rank(x.rank)||typeof x.self!=='boolean'||!balance(x.balance)||!Number.isInteger(x.openTasks)||(x.openTasks as number)<0||
     !Array.isArray(x.doms)||x.doms.length>20||!x.doms.every(name))bad();
    return {membershipId:x.membershipId,name:x.name,rank:x.rank,self:x.self,doms:x.doms,balance:x.balance,openTasks:x.openTasks,
     tasks:series(x.tasks,0),points:series(x.points,-1000000),reached:series(x.reached,0),missed:series(x.missed,0)} as ProgressPerson;
@@ -158,7 +159,7 @@ export function authorityOutput(action:AuthorityAction,input:Record<string,unkno
   return {membershipId:x.membershipId,name:x.name,owner:x.owner,rank:x.rank} as AuthorityMember;
  });
  out.powers=list(v.powers,100,x=>{
-  if(!uuid(x.membershipId)||typeof x.tasks!=='boolean'||typeof x.approve!=='boolean'||typeof x.outcomes!=='boolean'||typeof x.manage!=='boolean'||!count(x.points))bad();
+  if(!uuid(x.membershipId)||typeof x.tasks!=='boolean'||typeof x.approve!=='boolean'||typeof x.outcomes!=='boolean'||typeof x.manage!=='boolean'||!balance(x.points))bad();
   return {membershipId:x.membershipId,tasks:x.tasks,approve:x.approve,outcomes:x.outcomes,manage:x.manage,points:x.points} as AuthorityPower;
  });
  out.adjustments=list(v.adjustments,10,x=>{
@@ -171,7 +172,7 @@ export function authorityOutput(action:AuthorityAction,input:Record<string,unkno
   return {transferId:x.transferId,subId:x.subId,subName:x.subName,fromId:x.fromId,fromName:x.fromName,toId:x.toId,toName:x.toName,proposerId:x.proposerId,
    toAccepted:x.toAccepted,subAccepted:x.subAccepted,version:x.version,canAccept:x.canAccept,canCancel:x.canCancel} as AuthorityTransfer;
  });
- if(typeof v.subsVisible!=='boolean'||!count(v.settingsVersion)||typeof v.canSetVisibility!=='boolean'||!count(v.myPoints)||!rank(v.myRank??null))bad();
+ if(typeof v.subsVisible!=='boolean'||!count(v.settingsVersion)||typeof v.canSetVisibility!=='boolean'||!balance(v.myPoints)||!rank(v.myRank??null))bad();
  Object.assign(out,{subsVisible:v.subsVisible,settingsVersion:v.settingsVersion,canSetVisibility:v.canSetVisibility,myPoints:v.myPoints,myRank:v.myRank??null});
  return out;
 }

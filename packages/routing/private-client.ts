@@ -543,7 +543,7 @@ export class PrivatePartnerClient{
     out.pushSequence=r.pushSequence;
    }
    if(action==='partnerPoints'){
-    if(typeof r.balance!=='string'||!/^\d{1,19}$/.test(r.balance))throw Error('routing.response');
+    if(typeof r.balance!=='string'||!/^(0|-?[1-9][0-9]{0,18})$/.test(r.balance))throw Error('routing.response');
     out.balance=r.balance;
    }
    if(action==='partnerInbox'){
