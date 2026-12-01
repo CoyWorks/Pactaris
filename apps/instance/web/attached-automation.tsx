@@ -16,6 +16,8 @@ export function AttachedAutomationEditor({householdId,csrfToken,language,disable
  onChange:(value:AttachedAutomationConfig|null)=>void;
 }){
  const t=createTranslator(language),config=value??{completed:[],missed:[]};
+ const personalRoutine=triggers.length===1&&triggers[0]==='routineDone'&&actions.length===1&&actions[0]==='notice';
+ const personalTask=triggers.length===1&&triggers[0]==='ownTaskDone';
  const showMissed=triggers.includes('taskLate')||triggers.includes('habitMissed');
  useEffect(()=>{if(!showMissed&&config.missed.length)onChange(config.completed.length?{completed:config.completed,missed:[]}:null);},[showMissed,value,onChange]);
  const change=(branch:'completed'|'missed',next:AttachedAutomationAction[])=>{
@@ -59,8 +61,8 @@ export function AttachedAutomationEditor({householdId,csrfToken,language,disable
   </section>;
  };
  return <fieldset className="bare attached-automation" disabled={disabled}>
-  <h3>{t('automation.itemOutcomes')}</h3><p className="muted">{t('automation.attachHelp')}</p><p className="muted">{t('automation.itemOutcomesHelp')}</p>
-  {actions.length===1&&actions[0]==='notice'&&<p className="muted">{t('automation.personalOnly')}</p>}
+  <h3>{t(personalRoutine?'automation.routineNotifications':personalTask?'automation.personalTaskActions':'automation.itemOutcomes')}</h3><p className="muted">{t(personalRoutine?'automation.routineNotificationsHelp':personalTask?'automation.personalTaskActionsHelp':'automation.attachHelp')}</p>{!personalRoutine&&!personalTask&&<p className="muted">{t('automation.itemOutcomesHelp')}</p>}
+  {!personalRoutine&&!personalTask&&actions.length===1&&actions[0]==='notice'&&<p className="muted">{t('automation.personalOnly')}</p>}
   {group('completed')}{showMissed&&group('missed')}
  </fieldset>;
 }
