@@ -133,6 +133,7 @@ export async function migrate(pool: pg.Pool, root: string, component: Component,
       if(entries.some(m=>m.id==='0041_progress_board'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.authority_progress_command(uuid,uuid,uuid,uuid,text,jsonb,text) TO ${role}`);
       if(entries.some(m=>m.id==='0039_member_notices'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.notice_command(uuid,uuid,uuid,uuid,text,jsonb,text) TO ${role}`);
       if(entries.some(m=>m.id==='0038_assigned_habits'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.authority_habit_command(uuid,uuid,uuid,uuid,text,jsonb,text),pactaris.run_authority_habits(uuid) TO ${role}`);
+      if(entries.some(m=>m.id==='0084_points_set'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.authority_points_set(uuid,uuid,uuid,uuid,jsonb,text) TO ${role}`);
       if(entries.some(m=>m.id==='0037_household_authority'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.authority_command(uuid,uuid,uuid,uuid,text,jsonb,text),pactaris.authority_export_page(uuid,uuid,text,integer) TO ${role}`);
       if(entries.some(m=>m.id==='0036_dynamic_exchanges'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.exchange_command(uuid,uuid,uuid,uuid,text,jsonb,text),pactaris.exchange_export_page(uuid,uuid,text,integer) TO ${role}`);
       if(entries.some(m=>m.id==='0035_account_export'))await connection.query(`GRANT EXECUTE ON FUNCTION pactaris.account_export_page(uuid,uuid,text,text,integer) TO ${role}`);

@@ -806,6 +806,13 @@
       "path": "migrations/instance/0083_integration_destinations.sql",
       "sha256": "1cd1bb369f8447345b896a1a1b90b8bc97cbc53502a30db006e68096a7666533",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0084_points_set",
+      "path": "migrations/instance/0084_points_set.sql",
+      "sha256": "88c25719139570ac69b8bab10c7ee8e817c4409db7db1afe7e33d873d04e258a",
+      "backwardCompatible": true
     }
   ]
 }

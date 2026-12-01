@@ -979,6 +979,8 @@
   "authority.label": "Name for this dynamic (optional)",
   "authority.sendInvite": "Send invitation",
   "authority.invitedNotice": "Invitation sent.",
+  "authority.setBalance": "Set balance",
+  "authority.targetBalance": "New balance",
   "authority.yourSubs": "Your subs",
   "authority.noSubs": "You are not the Dom of anyone in this dynamic yet.",
   "authority.yourDoms": "Your Doms",
