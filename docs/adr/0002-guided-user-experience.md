@@ -16,6 +16,8 @@ Use the familiar “If this happens, then do that” idea without exposing inter
 
 Apply the same approach to tasks, routines, settings, invitations, integrations and other app workflows. Keep consent, privacy, pause/stop, permissions and reversibility visible and understandable. Plain language must not hide material effects or weaken existing consent and authorization checks.
 
+Integrations are advanced settings: use the names and terms used by each service, including Discord webhook and webhook URL, and explain where to find the required values. Selecting a configured destination in an automation should remain straightforward. Keep advanced connection settings accessible where needed.
+
 ## Consequences
 
 - New workflows should be split into small, understandable choices with a review step before consequential changes.

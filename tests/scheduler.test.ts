@@ -20,5 +20,5 @@ test('series edits are versioned and cancellation needs no new consent or capaci
 });
 test('schedule editor explains timezone, catch-up and the plan limit using catalog messages',()=>{
  const html=renderToStaticMarkup(React.createElement(ScheduleEditor,{schedule,onChange:()=>{},timeZone:'UTC',disabled:false,language:'en'}));
- assert.match(html,/IANA timezone/);assert.match(html,/Missed availability times/);assert.match(html,/Each series counts towards the plan/);assert.match(html,/Monday/);assert.doesNotMatch(html,/partner\.schedule/);
+ assert.match(html,/Time zone<select/);assert.match(html,/value="UTC"/);assert.match(html,/Times already passed/);assert.match(html,/Each repeating task counts once/);assert.match(html,/Monday/);assert.doesNotMatch(html,/partner\.schedule/);
 });
