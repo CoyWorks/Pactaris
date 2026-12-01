@@ -4,6 +4,8 @@ First owner-only slice of #63 and #19. It adds everyday content to the existing 
 
 ## Available behavior
 
+The guided personal routine form shows the chosen schedule, selected days and goal or response type before saving. It explains that a new routine is saved as a draft and must be started. The time-zone selector uses the browser's available zones and preserves the current value; older browsers can enter the zone manually.
+
 Today shows up to four active habits with a **+1** button and lists due check-ins and rituals to answer, and the add sheet can create and start a daily habit in one step (two explicit commands: create, then activate). Both use the same commands, checks and privacy as the Routines section; see [MOBILE_LAYOUT.md](MOBILE_LAYOUT.md).
 
 - Habits: private draft definitions with title, description, category, IANA timezone, daily/weekly periods and a minimum/maximum target count. Explicitly activate a draft before recording personal progress. Multiple timestamped entries contribute to each period's total.
