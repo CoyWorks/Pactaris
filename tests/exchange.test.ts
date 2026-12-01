@@ -40,7 +40,7 @@ test('instance answers are re-validated field by field before they reach the bro
 test('the create page offers only kinds the standing authority allows',()=>{
  const props={householdId:randomUUID(),session:{csrfToken:'fixture'},language:'en',onClose:()=>{},onSaved:()=>{}};
  const none=renderToStaticMarkup(React.createElement(ExchangeForm,{...props,people:[]}));
- assert.match(none,/adopted standing task authority/);assert.doesNotMatch(none,/<form/);
+ assert.match(none,/active agreement about who may give tasks to whom/);assert.doesNotMatch(none,/<form/);
  const underAuthority=renderToStaticMarkup(React.createElement(ExchangeForm,{...props,people:[{membershipId:randomUUID(),name:'Holder',holder:true,subject:false}]}));
  assert.match(underAuthority,/Permission request/);assert.match(underAuthority,/Journal entry/);assert.doesNotMatch(underAuthority,/Rule breach/);
  const holder=renderToStaticMarkup(React.createElement(ExchangeForm,{...props,people:[{membershipId:randomUUID(),name:'Subject',holder:false,subject:true}]}));
