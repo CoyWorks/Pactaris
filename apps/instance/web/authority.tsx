@@ -173,35 +173,42 @@ export function InviteRows({data,householdId,session,language,format,timeZone,on
   {pendingTransfers(data).map(x=><TransferRow key={x.transferId} transfer={x} householdId={householdId} session={session} language={language} onChanged={onChanged}/>)}
   {open&&data&&<LinkPage link={open} data={data} householdId={householdId} session={session} language={language} format={format} timeZone={timeZone} onClose={()=>setOpenId(undefined)} onChanged={notice=>{setOpenId(undefined);onChanged(notice);}}/>}</>;
 }
-/** Quick points: − and + beside the balance, as on a profile in Obedience. Taps within a moment are combined
- *  into one adjustment (one record and one notice), sent after a short pause or when the card closes. */
+/** Quick taps update the display immediately and are grouped into a short, serial write. */
 export function PointsStepper({power,name,householdId,session,language,format,onChanged}:{power:AuthorityPower;name:string;householdId:string;session:Session;language:string;format:string;onChanged:(notice:MessageKey)=>void}){
  const t=createTranslator(language),number=new Intl.NumberFormat(format);
- const [pending,setPending]=useState(0),[sent,setSent]=useState(0),[error,setError]=useState<MessageKey>();
- const pendingRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>>(undefined),live=useRef(true);
- // A sent change stays in the shown balance until the reloaded balance includes it.
+ const [pending,setPending]=useState(0),[sent,setSent]=useState(0),[error,setError]=useState<MessageKey>(),[retry,setRetry]=useState(false),[saving,setSaving]=useState(false);
+ const pendingRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>>(undefined),live=useRef(true),inFlight=useRef(false);
+ const uncertain=useRef<{delta:number;operationId:string}|undefined>(undefined);
  useEffect(()=>{setSent(0);},[power.points]);
  async function flush(){
-  clearTimeout(timer.current);const delta=pendingRef.current;if(!delta)return;
-  pendingRef.current=0;if(live.current){setPending(0);setSent(v=>v+delta);}
-  const result=await authoritySend(householdId,session,'pointsAdjust',{operationId:crypto.randomUUID(),subjectId:power.membershipId,points:delta,reason:''});
-  if(!live.current)return;
-  if(result.ok)onChanged('authority.pointsSaved');else{setSent(v=>v-delta);setError(result.key);}
+  clearTimeout(timer.current);
+  if(inFlight.current)return;
+  const request=uncertain.current??(pendingRef.current?{delta:pendingRef.current,operationId:crypto.randomUUID()}:undefined);
+  if(!request)return;
+  if(!uncertain.current){pendingRef.current=0;if(live.current){setPending(0);setSent(v=>v+request.delta);}}
+  inFlight.current=true;if(live.current)setSaving(true);
+  const result=await authoritySend(householdId,session,'pointsAdjust',{operationId:request.operationId,subjectId:power.membershipId,points:request.delta,reason:''});
+  inFlight.current=false;if(live.current)setSaving(false);
+  if(result.ok){uncertain.current=undefined;if(live.current){setRetry(false);setError(undefined);onChanged('authority.pointsSaved');}}
+  else if(result.unknown){uncertain.current=request;if(live.current){setRetry(true);setError(result.key);}}
+  else {uncertain.current=undefined;if(live.current){setRetry(false);setSent(v=>v-request.delta);setError(result.key);}}
+  if(!uncertain.current&&pendingRef.current)void flush();
  }
  useEffect(()=>{live.current=true;return()=>{live.current=false;void flush();};},[]);
  function step(by:1|-1){
   if(Math.abs(pendingRef.current+by)>10000)return;
-  setError(undefined);pendingRef.current+=by;setPending(pendingRef.current);
-  clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush();},1500);
+  if(!uncertain.current)setError(undefined);pendingRef.current+=by;setPending(pendingRef.current);
+  clearTimeout(timer.current);if(!uncertain.current)timer.current=setTimeout(()=>{void flush();},400);
  }
  if(!power.outcomes)return null;
  const sum=BigInt(power.points)+BigInt(sent+pending),shown=sum,who=name||t('partner.unnamed');
  return <div className="points-stepper">
-  <button type="button" className="icon-button" aria-label={t('authority.takeOne',{name:who})} onClick={()=>step(-1)}><Icon name="minus"/></button>
-  <span className="points-total" aria-live="polite"><strong>{number.format(shown)}</strong><span className="muted">{t('authority.pointsUnit')}</span>
-   {pending!==0&&<span className="muted points-pending">{t(pending>0?'authority.pendingGive':'authority.pendingTake',{count:String(Math.abs(pending))})}</span>}</span>
-  <button type="button" className="icon-button" aria-label={t('authority.giveOne',{name:who})} onClick={()=>step(1)}><Icon name="plus"/></button>
+  <div className="points-controls"><button type="button" className="icon-button" aria-label={t('authority.takeOne',{name:who})} onClick={()=>step(-1)}><Icon name="minus"/></button>
+   <span className="points-total" aria-live="polite"><strong>{number.format(shown)}</strong><span className="muted">{t('authority.pointsUnit')}</span></span>
+   <button type="button" className="icon-button" aria-label={t('authority.giveOne',{name:who})} onClick={()=>step(1)}><Icon name="plus"/></button></div>
+  <div className="points-save-status" role="status">{pending!==0?<span className="muted points-pending">{t(pending>0?'authority.pendingGive':'authority.pendingTake',{count:String(Math.abs(pending))})}</span>:saving?<span className="muted points-pending">{t('onboarding.saving')}</span>:null}</div>
   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
+  {retry&&<button type="button" className="secondary" onClick={()=>{void flush();}}>{t('onboarding.retry')}</button>}
  </div>;
 }
 /** Points and punishments for someone you hold authority over. */
