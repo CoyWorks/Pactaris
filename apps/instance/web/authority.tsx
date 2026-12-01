@@ -205,13 +205,13 @@ export function PointsStepper({power,name,householdId,session,language,format,on
  </div>;
 }
 /** Points and punishments for someone you hold authority over. */
-export function OutcomeActions({power,name,householdId,session,language,onChanged}:{power:AuthorityPower;name:string;householdId:string;session:Session;language:string;onChanged:(notice:MessageKey)=>void}){
+export function OutcomeActions({power,name,householdId,session,language,onChanged,pointsOnly=false}:{power:AuthorityPower;name:string;householdId:string;session:Session;language:string;onChanged:(notice:MessageKey)=>void;pointsOnly?:boolean}){
  const t=createTranslator(language),[mode,setMode]=useState<'points'|'punishment'>(),{busy,error,run}=useCommand(householdId,session,notice=>{setMode(undefined);onChanged(notice);});
  const [amount,setAmount]=useState(5),[sign,setSign]=useState<1|-1>(1),[reason,setReason]=useState(''),[title,setTitle]=useState(''),[description,setDescription]=useState('');
  if(!power.outcomes)return null;
  return <>
   <button type="button" className="secondary" onClick={()=>setMode('points')}>{t('authority.points')}</button>
-  <button type="button" className="secondary" onClick={()=>setMode('punishment')}>{t('authority.punishment')}</button>
+  {!pointsOnly&&<button type="button" className="secondary" onClick={()=>setMode('punishment')}>{t('authority.punishment')}</button>}
   {mode==='points'&&<Layer title={t('authority.pointsFor',{name:name||t('partner.unnamed')})} backLabel={t('nav.back')} onClose={()=>setMode(undefined)}>
    <p className="muted">{t('authority.balance')} <strong>{power.points}</strong></p>
    <form className="quick-form" onSubmit={e=>{e.preventDefault();void run('pointsAdjust',{subjectId:power.membershipId,points:sign*amount,reason:reason.trim()});}}>

@@ -113,3 +113,5 @@ Migration 0056 redeclares `run_authority_habits` from 0050 to suppress even olde
 ## Additional habit outcome conditions
 
 Habit creation can add count-conditioned actions for reached and missed periods, including per-missing-count penalties and capped extra-count rewards. Existing standard reward/penalty fields remain independent. Saved actions can be edited under Dynamic → Automations without changing their subject or item scope. See [AUTOMATION.md](AUTOMATION.md#count-conditions-and-editing) for comparisons, timing, safety, quotas and transaction semantics.
+
+The Today screen shows a linked sub their own points and lists people for whom the viewer holds authority. Quick changes and the existing points form use the same authority checks and audit trail as People. Personal routine creation defaults to the account time zone; existing routines retain their saved time zone.

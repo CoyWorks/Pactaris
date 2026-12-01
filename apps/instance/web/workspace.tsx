@@ -21,7 +21,7 @@ import {Skeleton,TodayCheckins,TodayHabits} from './today-habits.js';
 import {SwipeRow,UndoToast,useUndoable} from './swipe.js';
 import {DynamicSwitcher} from './dynamic-switcher.js';
 import {Attention,ExchangeView,Overview,ReviewsView,TermsForm,useExchange,useTerms} from './exchange.js';
-import {AuthorityView,useAuthority} from './authority.js';
+import {AuthorityView,PointsStepper,OutcomeActions,useAuthority} from './authority.js';
 import {TodayAssignedHabits,useAssignedHabits} from './assigned-habits.js';
 import {NoticesView,useNotices} from './notices.js';
 import {BoardView,useProgress} from './progress.js';
@@ -57,14 +57,14 @@ const blank=():TaskFields=>({title:'',description:'',priority:'normal',dueAt:nul
 export function HouseholdWorkspace(props:Parameters<typeof HouseholdWorkspaceView>[0]){
  return <PlanHorizonProvider householdId={props.householdId}><HouseholdWorkspaceView {...props}/></PlanHorizonProvider>;
 }
-function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLeave,children}:{householdId:string;session:{account:{id:string;displayName:string};csrfToken:string};language:string;format:string;avatar:React.ReactNode;onLeave:()=>void;children:React.ReactNode}){
+function HouseholdWorkspaceView({householdId,session,language,format,personalTimeZone,avatar,onLeave,children}:{householdId:string;session:{account:{id:string;displayName:string};csrfToken:string};language:string;format:string;personalTimeZone:string;avatar:React.ReactNode;onLeave:()=>void;children:React.ReactNode}){
  const {search}=useLocation(),requested=new URLSearchParams(search).get('view') as View|null,view:View=requested&&views.includes(requested)?requested:'home';
  const [exchangeReload,setExchangeReload]=useState(0),[termsReload,setTermsReload]=useState(0);
  const [authorityReload,setAuthorityReload]=useState(0);
  const exchange=useExchange(householdId,exchangeReload),terms=useTerms(householdId,termsReload),authority=useAuthority(householdId,authorityReload);
  const assignedHabits=useAssignedHabits(householdId,authorityReload);
- const progress=useProgress(householdId,authorityReload+':'+(view==='board'||view==='overview'?view:''));
  const [noticeReload,setNoticeReload]=useState(0),notices=useNotices(householdId,noticeReload);
+ const progress=useProgress(householdId,authorityReload+':'+noticeReload+':'+(view==='board'||view==='overview'?view:''));
  const refreshAll=()=>{window.dispatchEvent(new Event('pactaris:refreshChanges'));setExchangeReload(v=>v+1);setAuthorityReload(v=>v+1);setNoticeReload(v=>v+1);setRefresh(v=>v+1);};
  const [adding,setAdding]=useState<QuickKind|'menu'>(),[habitsReload,setHabitsReload]=useState(0),pendingEditor=useRef<{fields:TaskFields}|undefined>(undefined);
  const t=createTranslator(language),[data,setData]=useState<WorkspaceResult>(),[filter,setFilter]=useState('open'),[cursor,setCursor]=useState<string>(),[refresh,setRefresh]=useState(0),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[notice,setNotice]=useState<MessageKey>(),[draft,setDraft]=useState<Draft>(),[editor,setEditor]=useState<{fields:TaskFields;taskId?:string;version?:string}>(),[settings,setSettings]=useState<{name:string;timeZone:string;version:string}>();
@@ -238,6 +238,8 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
     {data?.hasUnreadTaskInbox&&<button type="button" className="row-button" onClick={()=>go('notices')}><span className="dot" aria-hidden="true"/><span className="grow">{t('workspace.unreadShared')}</span><Icon name="chevron"/></button>}
     <Attention householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} data={exchange.data} authority={authority.data} reload={exchangeReload} onChanged={message=>{setNotice(message);refreshAll();}} onReviews={()=>go('reviews')}/>
     <WeekGlance householdId={householdId} language={language} format={format} timeZone={h.timeZone} reload={exchangeReload+':'+refresh+':'+habitsReload} onOpen={()=>go('calendar')}/>
+    {authority.data?.links?.some(link=>link.role==='sub'&&link.state==='active')&&progress.data?.people?.find(person=>person.self)&&<section className="person-card"><h2>{t('inbox.balance')}</h2><strong>{new Intl.NumberFormat(format).format(BigInt(progress.data.people.find(person=>person.self)!.balance))}</strong></section>}
+    {!!authority.data?.links?.some(link=>link.role==='dom'&&link.state==='active')&&<section><h2>{t('authority.yourSubs')}</h2>{authority.data.links.filter(link=>link.role==='dom'&&link.state==='active').map(link=>{const power=authority.data?.powers?.find(item=>item.membershipId===link.subId),name=link.subName;return <div className="person-card" key={link.linkId}><strong>{name||t('partner.unnamed')}</strong>{power&&<><PointsStepper power={power} name={name} householdId={householdId} session={session} language={language} format={format} onChanged={message=>{setNotice(message);refreshAll();}}/><div className="workspace-actions"><OutcomeActions pointsOnly power={power} name={name} householdId={householdId} session={session} language={language} onChanged={message=>{setNotice(message);refreshAll();}}/></div></>}</div>;})}</section>}
     <TodaySharedTasks householdId={householdId} csrfToken={session.csrfToken} language={language} reload={exchangeReload+refresh}/>
     <div className="section-head"><h2>{t('workspace.todo')}</h2><button type="button" className="link-button" onClick={()=>go('tasks')}>{t('workspace.allTasks')}</button></div>
     {today.length?<ul className="card-list">{today.map(task=>row(task,true))}</ul>:<div className="empty-card"><p>{t('workspace.nothingDue')}</p><button type="button" onClick={()=>setAdding('task')}><Icon name="plus"/>{t('today.addTask')}</button></div>}
@@ -275,7 +277,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
    {view==='participantTasks'&&h&&<PartnerPanel householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} pointsSettings={data?.pointsSettings} outcomeSubjects={(authority.data?.powers??[]).filter(p=>p.outcomes).map(p=>p.membershipId)}/>}
    {view==='rewards'&&h&&<CatalogPanel householdId={householdId} session={session} language={language} format={format}/>}
    {view==='checkins'&&h&&<SharedCheckins householdId={householdId} csrfToken={session.csrfToken} language={language}/>}
-   {(view==='habits'||view==='checkins')&&h&&<RoutinesPanel key={view} householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} section={view}/>}
+   {(view==='habits'||view==='checkins')&&h&&<RoutinesPanel key={view} householdId={householdId} session={session} language={language} format={format} timeZone={personalTimeZone} section={view}/>}
    {(view==='rules'||view==='notes')&&h&&<LibraryPanel key={view} householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone} section={view==='notes'?'notes':'guidance'}/>}
    {view==='members'&&h&&<><InvitationManager householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone}/><MemberAdministration householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone}/></>}
    {view==='relationships'&&h&&<Relationships householdId={householdId} session={session} language={language} format={format} timeZone={h.timeZone}/>}
@@ -309,7 +311,7 @@ function HouseholdWorkspaceView({householdId,session,language,format,avatar,onLe
   <nav className="bottom-nav" aria-label={t('workspace.navigation')}>{tabs.map(item=><button type="button" key={item.tab} aria-current={tab===item.tab?'page':undefined} onClick={()=>go(item.view)}><Icon name={item.icon}/><span>{tabLabel(item)}</span>{item.tab==='tasks'&&data?.hasUnreadTaskInbox&&<span className="dot" aria-label={t('inbox.unreadBadge')}/>}</button>)}</nav>
   {adding&&<Sheet title={t(adding==='menu'?'workspace.add':adding==='task'?'workspace.addPrivateTask':adding==='habit'?'quick.newHabit':'quick.newNote')} closeLabel={t('onboarding.cancel')} onClose={()=>setAdding(undefined)}>
    {adding==='menu'?<ul className="menu">{additions.map(item=><li key={item.label}><button type="button" onClick={()=>{if(item.quick){setAdding(item.quick);return;}setAdding(undefined);if(item.query)navigate('/households/'+householdId+'?view='+item.view+item.query);else go(item.view);}}><span className="grow">{t(item.label)}</span><Icon name="chevron"/></button></li>)}</ul>
-   :h&&<QuickAdd key={adding} kind={adding} householdId={householdId} csrfToken={session.csrfToken} language={language} timeZone={h.timeZone} safety={safety}
+   :h&&<QuickAdd key={adding} kind={adding} householdId={householdId} csrfToken={session.csrfToken} language={language} timeZone={personalTimeZone} safety={safety}
      onDone={message=>{setAdding(undefined);setError(undefined);setNotice(message);setRefresh(v=>v+1);setHabitsReload(v=>v+1);}}
      onMore={()=>{const target=adding==='task'?'tasks':adding==='habit'?'habits':'notes';setAdding(undefined);if(target==='tasks')pendingEditor.current={fields:blank()};if(view===target){setEditor(pendingEditor.current);pendingEditor.current=undefined;}else go(target);}}/>}
   </Sheet>}
