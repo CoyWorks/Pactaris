@@ -195,7 +195,7 @@ export function PointsStepper({power,name,householdId,session,language,format,on
   clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush();},1500);
  }
  if(!power.outcomes)return null;
- const sum=BigInt(power.points)+BigInt(sent+pending),shown=sum<0n?0n:sum,who=name||t('partner.unnamed');
+ const sum=BigInt(power.points)+BigInt(sent+pending),shown=sum,who=name||t('partner.unnamed');
  return <div className="points-stepper">
   <button type="button" className="icon-button" aria-label={t('authority.takeOne',{name:who})} onClick={()=>step(-1)}><Icon name="minus"/></button>
   <span className="points-total" aria-live="polite"><strong>{number.format(shown)}</strong><span className="muted">{t('authority.pointsUnit')}</span>
@@ -217,11 +217,11 @@ export function OutcomeActions({power,name,householdId,session,language,onChange
    <form className="quick-form" onSubmit={e=>{e.preventDefault();void run(setExact?'pointsSet':'pointsAdjust',setExact?{subjectId:power.membershipId,targetBalance:amount,expectedBalance:expected,reason:reason.trim()}:{subjectId:power.membershipId,points:sign*amount,reason:reason.trim()});}}>
     <fieldset className="rating" disabled={busy}><legend>{t('authority.direction')}</legend>
      <label><input type="radio" name="sign" checked={!setExact&&sign===1} onChange={()=>{setSetExact(false);setSign(1);}}/>{t('authority.give')}</label>
-     <label><input type="radio" name="sign" checked={!setExact&&sign===-1} onChange={()=>{setSetExact(false);setSign(-1);}}/>{t('authority.take')}</label><label><input type="radio" name="sign" checked={setExact} onChange={()=>{setExpected(power.points);setSetExact(true);setAmount(Math.min(Number(power.points),10000));}}/>{t('authority.setBalance')}</label></fieldset>
-    <label>{t(setExact?'authority.targetBalance':'authority.amount')}<input type="number" inputMode="numeric" min={setExact?0:1} max={10000} required disabled={busy} value={amount} onChange={e=>setAmount(Number(e.target.value))}/></label>
+     <label><input type="radio" name="sign" checked={!setExact&&sign===-1} onChange={()=>{setSetExact(false);setSign(-1);}}/>{t('authority.take')}</label><label><input type="radio" name="sign" checked={setExact} onChange={()=>{setExpected(power.points);setSetExact(true);setAmount(Math.max(-10000,Math.min(Number(power.points),10000)));}}/>{t('authority.setBalance')}</label></fieldset>
+    <label>{t(setExact?'authority.targetBalance':'authority.amount')}<input type="number" inputMode="numeric" min={setExact?-10000:1} max={10000} required disabled={busy} value={amount} onChange={e=>setAmount(Number(e.target.value))}/></label>
     <label>{t('authority.reasonOptional')}<input maxLength={200} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/></label>
     {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
-    <button type="submit" disabled={busy||!Number.isInteger(amount)||amount<(setExact?0:1)||amount>10000||(setExact&&String(amount)===expected)}>{t('authority.savePoints')}</button>
+    <button type="submit" disabled={busy||!Number.isInteger(amount)||amount<(setExact?-10000:1)||amount>10000||(setExact&&String(amount)===expected)}>{t('authority.savePoints')}</button>
    </form>
   </Layer>}
   {mode==='punishment'&&<Layer title={t('authority.punishmentFor',{name:name||t('partner.unnamed')})} backLabel={t('nav.back')} onClose={()=>setMode(undefined)}>

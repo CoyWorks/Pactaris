@@ -61,7 +61,7 @@ export function ShopView({householdId,session,language,format,timeZone,isDom,onC
  if(!data)return <Skeleton count={3} label={t('workspace.loading')}/>;
  const offers=data.offers??[],mine=data.items??[],requests=data.requests??[],purchases=data.purchases??[],balance=Number(data.balance??'0');
  const rewards=mine.filter(i=>i.kind==='reward'),punishments=mine.filter(i=>i.kind==='consequence');
- const blocked=(offer:ShopOffer)=>!data.canSpend?'shop.spendingOff':offer.points>balance?'shop.notEnough':offer.weeklyLimit!==null&&offer.usedThisWeek>=offer.weeklyLimit?'shop.limitReached':undefined;
+ const blocked=(offer:ShopOffer)=>!data.canSpend?'shop.spendingOff':offer.points>0&&offer.points>balance?'shop.notEnough':offer.weeklyLimit!==null&&offer.usedThisWeek>=offer.weeklyLimit?'shop.limitReached':undefined;
  const open=(item?:ShopItem,kind:ShopFields['kind']='reward')=>setEditor(item?{item,fields:{kind:item.kind,title:item.title,description:item.description,points:item.points},listed:item.listed,autoGrant:item.autoGrant,weeklyLimit:item.weeklyLimit}
   :{fields:{kind,title:'',description:'',points:kind==='reward'?10:0},listed:kind==='reward',autoGrant:false,weeklyLimit:null});
  const status=<>{error&&<PlanAlert error={error} householdId={householdId} language={language}/>}{notice&&<p role="status">{t(notice)}</p>}</>;
