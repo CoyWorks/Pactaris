@@ -4,6 +4,12 @@ Issue #39. Owner decisions of 28 November 2026; item-attached rules were added i
 
 A rule says: **when** something happens (optionally a number of times within some days), **then** something follows. It is found under Dynamic → Automations.
 
+## Creating a rule in the app
+
+New standalone rules use a three-step guide: choose when the app should act and who the rule concerns, choose what should happen, then review a plain-language “If …, then …” sentence before saving. Less common event-count and daily-limit settings are under **More options**. Saving a new rule turns it on; supported standalone rules can be previewed against the last 14 days before saving.
+
+Actions added while creating or editing a task, routine or habit remain in that item's form. Each completion or missed-result action now shows a plain-language summary, and count choices explain how they will be evaluated. This presentation does not alter the stored rule or its execution, permission, plan, pause or consent checks. The product-wide interaction decision is [ADR 0002](adr/0002-guided-user-experience.md).
+
 ## Who writes rules about whom
 
 - **A Dom** who holds the points-and-punishments right over a sub writes rules about that sub.

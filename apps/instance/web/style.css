@@ -94,6 +94,7 @@ main.app{padding:0 1rem calc(var(--nav-height) + 6rem)}
 .workspace-stats div{display:grid;padding:.75rem;background:var(--surface);border-radius:14px}.workspace-stats strong{font-size:1.4rem}
 .workspace-stats span,.task-meta{color:var(--muted);font-size:.85rem}
 .workspace-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0}
+.automation-review{padding:1rem;margin:.5rem 0;border:1px solid var(--line)}.automation-review h3{margin-top:0}
 .task-list{list-style:none;padding:0}.task-list>li{background:var(--surface);border-radius:14px;padding:1rem;margin:.6rem 0}.task-list h3{margin:0 0 .25rem;overflow-wrap:anywhere}
 .task-meta{display:flex;flex-wrap:wrap;gap:1rem}.empty-state{padding:1rem .25rem}
 .task-editor{background:var(--surface);border:1px solid var(--primary-line);border-radius:14px;padding:1rem;margin:1rem 0}

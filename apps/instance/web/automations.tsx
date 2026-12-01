@@ -83,6 +83,8 @@ function Runs({rule,language,format,timeZone}:{rule:AutomationRule;language:stri
 
 function RuleEditor({householdId,session,language,format,timeZone,listing,rule,onClose,onSaved}:{householdId:string;session:Session;language:string;format:string;timeZone:string;listing:AutomationListing;rule?:AutomationRule;onClose:()=>void;onSaved:(notice:MessageKey)=>void}){
  const t=createTranslator(language),me=listing.people.find(p=>p.self)!;
+ const guided=!rule;
+ const [step,setStep]=useState(0);
  const [f,setF]=useState<AutomationFields>(rule?.fields??{name:'',subjectId:(listing.people.find(p=>!p.self)??me).id,trigger:'habitMissed',resourceId:null,threshold:1,windowDays:1,
   action:'pointsTake',points:5,title:null,description:'',dailyLimit:3});
  const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey>(),[preview,setPreview]=useState<AutomationPreview>(),[operation]=useState(()=>crypto.randomUUID());
@@ -91,6 +93,13 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  const actions:AutomationAction[]=(personal?['notice','webhook']:listing.pointsEnabled?['pointsAdd','pointsTake','reward','punishment','notice','webhook']:['reward','punishment','notice','webhook']) as AutomationAction[];
  const availableActions=actions.filter(action=>action!=='webhook'||!rule?.attachedTo||['taskDone','taskLate','ownTaskDone','habitReached','habitMissed'].includes(f.trigger));
  const items=person.items.filter(i=>triggerItems[f.trigger].includes(i.kind));
+ const selectedItem=person.items.find(i=>i.id===f.resourceId);
+ const reviewWhen=t(triggerKeys[f.trigger])+(selectedItem?t('automation.itemSuffix',{title:selectedItem.title}):'')
+  +(f.threshold>1||f.windowDays>1?t('automation.countSuffix',{count:f.threshold,days:f.windowDays}):'');
+ const reviewThen=f.action==='webhook'?t(actionKeys.webhook):f.action==='reward'?t('automation.rewardNamed',{title:f.title??''})
+  :f.action==='punishment'?t('automation.punishmentNamed',{title:f.title??''}):f.action==='notice'?t(actionKeys.notice)
+  :t(f.action==='pointsAdd'?'automation.givePoints':'automation.takePoints',{count:f.points??0});
+ const reviewSummary=t('automation.review.summary',{when:reviewWhen,then:reviewThen});
  // Keep the fields consistent while choosing: personal actions cannot grant outcomes; an item belongs to its trigger.
  function change(next:Partial<AutomationFields>){
   setPreview(undefined);
@@ -107,6 +116,7 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
    return v;});
  }
  const ready=!!f.name.trim()&&(!['punishment','reward'].includes(f.action)||!!f.title?.trim())&&(f.action!=='reward'||!!f.catalogSelection)&&(f.action!=='webhook'||!!f.webhookId);
+ const canContinue=step===0?!!f.name.trim():ready;
  const clean=():AutomationFields=>({...f,name:f.name.trim(),title:f.title===null?null:f.title.trim(),description:f.description.trim()});
  async function save(){
   if(busy||!ready)return;setBusy(true);setError(undefined);
@@ -125,24 +135,29 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
  }
  const archived=rule?.state==='archived';
  return <Layer title={t(rule?'automation.edit':'automation.new')} backLabel={t('nav.back')} onClose={onClose}>
-  <form className="quick-form" onSubmit={e=>{e.preventDefault();void save();}}>
+  <form className="quick-form" onSubmit={e=>{e.preventDefault();if(guided&&step<2){if(canContinue)setStep(step+1);return;}void save();}}>
   <fieldset className="bare" disabled={busy||archived}>
+   {guided&&<><p className="muted">{t('automation.stepProgress',{current:step+1,total:3})}</p><h2>{t(step===0?'automation.step.whenTitle':step===1?'automation.step.thenTitle':'automation.step.reviewTitle')}</h2></>}
    {rule?.attachedTo&&<p className="muted">{t('automation.attachHelp')}</p>}
-    <label>{t('automation.name')}<input required maxLength={80} value={f.name} onChange={e=>change({name:e.target.value})}/></label>
-    <fieldset className="bare" disabled={!!rule?.attachedTo}><label>{t('automation.about')}<select value={f.subjectId} onChange={e=>change({subjectId:e.target.value})}>
-     {listing.people.map(p=><option key={p.id} value={p.id}>{p.self?t('automation.aboutMe'):p.name||t('partner.unnamed')}</option>)}</select></label>
-    {personal&&<p className="muted">{t('automation.personalHint')}</p>}
-    <label>{t('automation.when')}<select value={f.trigger} onChange={e=>change({trigger:e.target.value as AutomationTrigger})}>
-     {triggers.map(x=><option key={x} value={x}>{t(triggerKeys[x])}</option>)}</select></label>
-    {triggerItems[f.trigger].length>0&&<label>{t('automation.which')}<select value={f.resourceId??''} onChange={e=>change({resourceId:e.target.value||null})}>
-     <option value="">{t('automation.anyItem')}</option>{items.map(i=><option key={i.id} value={i.id}>{i.title}</option>)}</select></label>}
-    <div className="row">
-     <label>{t('automation.times')}<WholeNumber value={f.threshold} min={1} max={50} onChange={n=>change({threshold:n})}/></label>
-     <label>{t('automation.withinDays')}<WholeNumber value={f.windowDays} min={1} max={30} onChange={n=>change({windowDays:n})}/></label>
-    </div>
+   {(rule||step===0)&&<>
+    <label>{t(guided?'automation.nameQuestion':'automation.name')}<input required maxLength={80} value={f.name} onChange={e=>change({name:e.target.value})}/></label>
+    <fieldset className="bare" disabled={!!rule?.attachedTo}>
+     <label>{t(guided?'automation.aboutQuestion':'automation.about')}<select value={f.subjectId} onChange={e=>change({subjectId:e.target.value})}>
+      {listing.people.map(p=><option key={p.id} value={p.id}>{p.self?t('automation.aboutMe'):p.name||t('partner.unnamed')}</option>)}</select></label>
+     {personal&&<p className="muted">{t('automation.personalHint')}</p>}
+     <label>{t(guided?'automation.whenQuestion':'automation.when')}<select value={f.trigger} onChange={e=>change({trigger:e.target.value as AutomationTrigger})}>
+      {triggers.map(x=><option key={x} value={x}>{t(triggerKeys[x])}</option>)}</select></label>
+     {triggerItems[f.trigger].length>0&&<label>{t(guided?'automation.whichQuestion':'automation.which')}<select value={f.resourceId??''} onChange={e=>change({resourceId:e.target.value||null})}>
+      <option value="">{t('automation.anyItem')}</option>{items.map(i=><option key={i.id} value={i.id}>{i.title}</option>)}</select></label>}
+     <details><summary>{t('automation.moreOptions')}</summary><p className="muted">{t('automation.frequencyHelp')}</p><div className="row">
+      <label>{t('automation.times')}<WholeNumber value={f.threshold} min={1} max={50} onChange={n=>change({threshold:n})}/></label>
+      <label>{t('automation.withinDays')}<WholeNumber value={f.windowDays} min={1} max={30} onChange={n=>change({windowDays:n})}/></label>
+     </div></details>
     </fieldset>
-    {rule?.attachedTo&&<ItemConditionEditor language={language} disabled={busy||!!archived} value={f.condition} onChange={condition=>change({condition})}/>}
-    <label>{t('automation.then')}<select value={f.action} onChange={e=>change({action:e.target.value as AutomationAction})}>
+   </>}
+   {rule?.attachedTo&&<ItemConditionEditor language={language} disabled={busy||!!archived} value={f.condition} onChange={condition=>change({condition})}/>}
+   {(rule||step===1)&&<>
+    <label>{t(guided?'automation.thenQuestion':'automation.then')}<select value={f.action} onChange={e=>change({action:e.target.value as AutomationAction})}>
      {availableActions.map(x=><option key={x} value={x}>{t(actionKeys[x])}</option>)}</select></label>
     {f.action==='webhook'&&<><WebhookPicker householdId={householdId} csrfToken={session.csrfToken} language={language} disabled={busy||!!archived} value={f.webhookId} onChange={webhookId=>change({webhookId})}/><label>{t('webhook.reference')}<input maxLength={120} value={f.webhookReference??''} onChange={e=>change({webhookReference:e.target.value})}/></label><label>{t('webhook.message')}<textarea maxLength={500} value={f.description} onChange={e=>change({description:e.target.value})}/></label></>}
     {f.points!==null&&<label>{t('authority.amount')}<WholeNumber value={f.points} min={1} max={10000} onChange={n=>change({points:n})}/></label>}
@@ -152,15 +167,23 @@ function RuleEditor({householdId,session,language,format,timeZone,listing,rule,o
      <label>{t('library.title')}<input required maxLength={120} value={f.title??''} onChange={e=>change({title:e.target.value})}/></label>
      <label>{t('library.body')}<textarea maxLength={500} value={f.description} onChange={e=>change({description:e.target.value})}/></label>
     </>}
-    <label>{t('automation.dailyLimit')}<WholeNumber value={f.dailyLimit} min={1} max={20} onChange={n=>change({dailyLimit:n})}/></label>
-    <p className="muted">{t('automation.safetyHint')}</p>
-    {preview&&<p role="status">{t('automation.previewResult',{fired:preview.fired,events:preview.events,days:preview.days})}</p>}
-    {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
-    <div className="workspace-actions">
-     {!rule?.attachedTo&&<button type="button" className="secondary" disabled={!ready} onClick={()=>{void dryRun();}}>{t('automation.preview')}</button>}
-     <button type="submit" disabled={!ready}>{t('automation.save')}</button>
-    </div>
-   </fieldset>
+   </>}
+   {rule&&<><label>{t('automation.dailyLimit')}<WholeNumber value={f.dailyLimit} min={1} max={20} onChange={n=>change({dailyLimit:n})}/></label><p className="muted">{t('automation.safetyHint')}</p></>}
+   {guided&&step===2&&<><section className="card-list automation-review"><h3>{t('automation.review.title')}</h3><p>{personal?'':(person.name||t('partner.unnamed'))+t('catalog.separator')}{reviewSummary}</p><p className="muted">{t('automation.dailyLimitShown',{count:f.dailyLimit})}</p>
+    {f.action==='webhook'&&<><WebhookPicker householdId={householdId} csrfToken={session.csrfToken} language={language} disabled value={f.webhookId} onChange={()=>{}}/>
+     {!!f.webhookReference&&<p>{t('automation.review.reference',{reference:f.webhookReference})}</p>}{!!f.description&&<p>{t('automation.review.message',{message:f.description})}</p>}</>}
+    <p className="muted">{t('automation.review.help')}</p><p className="muted">{t('automation.review.enabled')}</p>
+    <details><summary>{t('automation.moreOptions')}</summary><label>{t('automation.dailyLimit')}<WholeNumber value={f.dailyLimit} min={1} max={20} onChange={n=>change({dailyLimit:n})}/></label></details>
+   </section><p className="muted">{t('automation.safetyHint')}</p></>}
+   {preview&&<p role="status">{t('automation.previewResult',{fired:preview.fired,events:preview.events,days:preview.days})}</p>}
+   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
+   <div className="workspace-actions">
+    {guided&&step>0&&<button type="button" className="secondary" onClick={()=>setStep(step-1)}>{t('automation.step.back')}</button>}
+    {guided&&step<2&&<button type="button" disabled={!canContinue} onClick={()=>setStep(step+1)}>{t('automation.step.continue')}</button>}
+    {(rule||step===2)&&<>{!rule&&<button type="button" className="secondary" disabled={!ready} onClick={()=>{void dryRun();}}>{t('automation.preview')}</button>}
+     <button type="submit" disabled={!ready}>{t(rule?'automation.saveChanges':'automation.createEnabled')}</button></>}
+   </div>
+  </fieldset>
   </form>
   {rule&&<div className="workspace-actions">
    {rule.state==='active'&&<button type="button" className="secondary" disabled={busy} onClick={()=>{void state('paused');}}>{t('automation.pause')}</button>}

@@ -1,6 +1,6 @@
 import React,{useEffect} from 'react';
 import {createTranslator,type MessageKey} from '../../../packages/i18n/index.js';
-import type {AttachedAutomationAction,AttachedAutomationConfig,AutomationAction,AutomationTrigger} from '../../../packages/auth/automation.js';
+import {defaultItemCondition,type AttachedAutomationAction,type AttachedAutomationConfig,type AutomationAction,type AutomationTrigger} from '../../../packages/auth/automation.js';
 import {WebhookPicker} from './webhooks.js';
 import {ItemConditionEditor} from './item-condition.js';
 import {AutomationOutcomePicker} from './shop.js';
@@ -24,6 +24,8 @@ export function AttachedAutomationEditor({householdId,csrfToken,language,disable
  };
  const group=(branch:'completed'|'missed')=>{
   const list=config[branch],options=branch==='completed'?(completedActions??actions):(missedActions??actions);
+  const whenKey:MessageKey=branch==='missed'?(triggers.includes('habitMissed')?'automation.trigger.habitMissed':'automation.trigger.taskLate')
+   :triggers.includes('habitReached')?'automation.trigger.habitReached':triggers.includes('ownTaskDone')?'automation.trigger.ownTaskDone':triggers.includes('routineDone')?'automation.trigger.routineDone':'automation.trigger.taskDone';
   return <section className="attached-outcome"><h4>{t(branch==='completed'?'automation.attachComplete':'automation.attachMissed')}</h4>
    {list.map((item,index)=><div className="attached-outcome-row" key={`${branch}-${index}`}>
     <label>{t('automation.then')}<select disabled={disabled||!actions.length} value={item.action} onChange={e=>{
@@ -41,6 +43,16 @@ export function AttachedAutomationEditor({householdId,csrfToken,language,disable
      const next=[...list];next[index]={...item,description:e.target.value};change(branch,next);
     }}/></label></>}
     <ItemConditionEditor language={language} disabled={disabled} value={item.condition} onChange={condition=>{const next=[...list];next[index]={...item,condition};change(branch,next);}}/>
+    {(()=>{const condition=item.condition??defaultItemCondition,basis=condition.operator==='!'
+      ?t(condition.basis==='total'?'automation.conditionEach.total':condition.basis==='missing'?'automation.conditionEach.missing':'automation.conditionEach.extra')
+      :t(condition.basis==='total'?'automation.conditionBasis.total':condition.basis==='missing'?'automation.conditionBasis.missing':'automation.conditionBasis.extra');
+     const then=item.action==='pointsAdd'?t('automation.givePoints',{count:item.points??5}):item.action==='pointsTake'?t('automation.takePoints',{count:item.points??5})
+      :item.action==='punishment'?t('automation.punishmentNamed',{title:item.title??t('library.title')}):item.action==='reward'?t('automation.rewardNamed',{title:item.title??t('automation.rewardChoose')})
+      :t(actionKey[item.action]);
+     const key=condition.operator==='always'?'automation.attachedSummary.always':condition.operator==='<'?'automation.attachedSummary.less'
+      :condition.operator==='>'?'automation.attachedSummary.more':condition.count===0?'automation.attachedSummary.eachFromStart':'automation.attachedSummary.each';
+     return <p className="muted" role="status">{t(key,{when:t(whenKey),then,basis,count:condition.count,limit:condition.limit})}</p>;
+    })()}
     <button type="button" className="secondary" disabled={disabled} onClick={()=>change(branch,list.filter((_,i)=>i!==index))}>{t('automation.attachRemove')}</button>
    </div>)}
    <button type="button" className="secondary" disabled={disabled||!options.length||list.length>=10} onClick={()=>change(branch,[...list,blank(options[0]??'notice')])}>{t('automation.attachAddOutcome')}</button>
