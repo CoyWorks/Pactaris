@@ -176,8 +176,8 @@ export function InviteRows({data,householdId,session,language,format,timeZone,on
 /** Quick taps update the display immediately and are grouped into a short, serial write. */
 export function PointsStepper({power,name,householdId,session,language,format,onChanged}:{power:AuthorityPower;name:string;householdId:string;session:Session;language:string;format:string;onChanged:(notice:MessageKey)=>void}){
  const t=createTranslator(language),number=new Intl.NumberFormat(format);
- const [pending,setPending]=useState(0),[sent,setSent]=useState(0),[error,setError]=useState<MessageKey>(),[retry,setRetry]=useState(false),[saving,setSaving]=useState(false);
- const pendingRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>>(undefined),live=useRef(true),inFlight=useRef(false);
+ const [pending,setPending]=useState(0),[sent,setSent]=useState(0),[error,setError]=useState<MessageKey>(),[retry,setRetry]=useState(false),[saving,setSaving]=useState(false),[saved,setSaved]=useState(false);
+ const pendingRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>>(undefined),live=useRef(true),inFlight=useRef(false),savedTimer=useRef<ReturnType<typeof setTimeout>>(undefined);
  const uncertain=useRef<{delta:number;operationId:string}|undefined>(undefined);
  useEffect(()=>{setSent(0);},[power.points]);
  async function flush(){
@@ -189,15 +189,15 @@ export function PointsStepper({power,name,householdId,session,language,format,on
   inFlight.current=true;if(live.current)setSaving(true);
   const result=await authoritySend(householdId,session,'pointsAdjust',{operationId:request.operationId,subjectId:power.membershipId,points:request.delta,reason:''});
   inFlight.current=false;if(live.current)setSaving(false);
-  if(result.ok){uncertain.current=undefined;if(live.current){setRetry(false);setError(undefined);onChanged('authority.pointsSaved');}}
+  if(result.ok){uncertain.current=undefined;if(live.current){setRetry(false);setError(undefined);setSaved(true);clearTimeout(savedTimer.current);savedTimer.current=setTimeout(()=>setSaved(false),5000);onChanged('authority.pointsSaved');}}
   else if(result.unknown){uncertain.current=request;if(live.current){setRetry(true);setError(result.key);}}
   else {uncertain.current=undefined;if(live.current){setRetry(false);setSent(v=>v-request.delta);setError(result.key);}}
   if(!uncertain.current&&pendingRef.current)void flush();
  }
- useEffect(()=>{live.current=true;return()=>{live.current=false;void flush();};},[]);
+ useEffect(()=>{live.current=true;return()=>{live.current=false;clearTimeout(savedTimer.current);void flush();};},[]);
  function step(by:1|-1){
   if(Math.abs(pendingRef.current+by)>10000)return;
-  if(!uncertain.current)setError(undefined);pendingRef.current+=by;setPending(pendingRef.current);
+  setSaved(false);clearTimeout(savedTimer.current);if(!uncertain.current)setError(undefined);pendingRef.current+=by;setPending(pendingRef.current);
   clearTimeout(timer.current);if(!uncertain.current)timer.current=setTimeout(()=>{void flush();},400);
  }
  if(!power.outcomes)return null;
@@ -206,7 +206,7 @@ export function PointsStepper({power,name,householdId,session,language,format,on
   <div className="points-controls"><button type="button" className="icon-button" aria-label={t('authority.takeOne',{name:who})} onClick={()=>step(-1)}><Icon name="minus"/></button>
    <span className="points-total" aria-live="polite"><strong>{number.format(shown)}</strong><span className="muted">{t('authority.pointsUnit')}</span></span>
    <button type="button" className="icon-button" aria-label={t('authority.giveOne',{name:who})} onClick={()=>step(1)}><Icon name="plus"/></button></div>
-  <div className="points-save-status" role="status">{pending!==0?<span className="muted points-pending">{t(pending>0?'authority.pendingGive':'authority.pendingTake',{count:String(Math.abs(pending))})}</span>:saving?<span className="muted points-pending">{t('onboarding.saving')}</span>:null}</div>
+  <div className="points-save-status" role="status">{pending!==0?<span className="muted points-pending">{t(pending>0?'authority.pendingGive':'authority.pendingTake',{count:String(Math.abs(pending))})}</span>:saving?<span className="muted points-pending">{t('onboarding.saving')}</span>:saved?<span className="notice">{t('authority.pointsSaved')}</span>:null}</div>
   {error&&<PlanAlert error={error} householdId={householdId} language={language}/>}
   {retry&&<button type="button" className="secondary" onClick={()=>{void flush();}}>{t('onboarding.retry')}</button>}
  </div>;
