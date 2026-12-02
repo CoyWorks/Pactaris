@@ -274,7 +274,7 @@ export class PrivateWorkspaceClient{
    if(response.status===403||response.status===404)throw new WorkspaceError('denied');if(response.status===400)throw new WorkspaceError('invalid');
    if(response.status===409){const code=(response.data as {code?:string})?.code;throw new WorkspaceError(code==='workspace_capacity'?'capacity':code==='workspace_paused'?'paused':code==='workspace_horizon'?'horizon':'conflict');}
    const r=response.data as import('../auth/workspace.js').WorkspaceResult;
-   if(!r||r.householdId!==placement.householdId||r.operationId!==input.operationId||r.actorMembershipId!==input.membershipId||r.status!==(['workspaceRead','workspaceUnread','workspaceChanges','personalSeriesList','taskRead','plannerRead','planUsage','planFrozenList','sessionRead','automationList','automationPreview','webhookList'].includes(action)?'listed':'applied'))throw Error('routing.response');
+   if(!r||r.householdId!==placement.householdId||r.operationId!==input.operationId||r.actorMembershipId!==input.membershipId||r.status!==(['workspaceRead','workspaceUnread','workspaceChanges','personalSeriesList','taskRead','plannerRead','planUsage','planFrozenList','sessionRead','automationList','automationPreview','webhookList','limitsView'].includes(action)?'listed':'applied'))throw Error('routing.response');
    const out:import('../auth/workspace.js').WorkspaceResult={householdId:r.householdId,operationId:r.operationId,actorMembershipId:r.actorMembershipId,status:r.status};
    const ver=(v:unknown)=>typeof v==='string'&&/^[1-9][0-9]{0,14}$/.test(v);
    const task=(v:import('../auth/workspace.js').TaskSummary)=>{
@@ -308,6 +308,7 @@ export class PrivateWorkspaceClient{
      location:p.location,withWhom:p.withWhom,preparation:p.preparation,aftercare:p.aftercare,members,hidden:p.hidden}};
    }
    if(['sessionSave','sessionNote','sessionDelete'].includes(action)){if(!uuid(r.sessionId))throw Error('routing.response');return {...out,sessionId:r.sessionId};}
+   if(action==='limitsView'||action==='limitsSharing'){const {limitsView}=await import('../auth/dom-limits.js');return {...out,limitsView:limitsView(r.limitsView)};}
    if(action==='automationSave'||action==='automationState'){if(!uuid(r.ruleId))throw Error('routing.response');return {...out,ruleId:r.ruleId};}
    if(action==='webhookList'||action==='webhookSave'||action==='webhookState'||action==='webhookTest'){const {webhookListing}=await import('../auth/webhooks.js');return {...out,webhooks:webhookListing(r.webhooks)};}
    if(action==='automationList'){const {automationListing}=await import('../auth/automation.js');return {...out,automation:automationListing(r.automation)};}

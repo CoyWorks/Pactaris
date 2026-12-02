@@ -12,6 +12,7 @@ import {InviteRows,OutcomeActions,PointsStepper,authoritySend,pendingInvites,pen
 import {PersonHabits} from './assigned-habits.js';
 import type {AssignedHabit} from '../../../packages/auth/authority.js';
 import {PlanAlert} from './plans.js';
+import {SubLimits} from './dom-limits.js';
 const kindKeys:Record<ExchangeKind,MessageKey>={permission:'exchange.kind.permission',proposal:'exchange.kind.proposal',journal:'exchange.kind.journal',breach:'exchange.kind.breach'};
 const stateKeys:Record<ExchangeItem['state'],MessageKey>={open:'exchange.state.open',recorded:'exchange.state.recorded',expired:'exchange.state.expired',approved:'exchange.state.approved',declined:'exchange.state.declined',acknowledged:'exchange.state.acknowledged'};
 const errors:MessageKey[]=['exchange.invalid','exchange.denied','exchange.conflict','exchange.paused','exchange.capacity','exchange.horizon','exchange.unavailable','errors.rateLimited','errors.request'];
@@ -184,11 +185,12 @@ export function Overview({householdId,session,language,format,timeZone,data,auth
   return()=>{gone=true;controller.abort();};
  },[householdId,session.csrfToken,data]);
  const names=new Map((authority?.members??[]).map(m=>[m.membershipId,m] as const)),now=Date.now();
+ const [limitsFor,setLimitsFor]=useState<{membershipId:string;name:string}>();
  const subjects=(authority?.powers??[]).map(p=>({membershipId:p.membershipId,name:names.get(p.membershipId)?.name??'',rank:names.get(p.membershipId)?.rank??null,power:p}));
  const waiting=(data?.exchanges??[]).filter(item=>!item.mine&&item.state==='open'),open=waiting.find(i=>i.id===openId);
  if(!data||!tasks||!authority)return <Skeleton count={3} label={t('workspace.loading')}/>;
  if(!subjects.length)return <p className="muted">{t('overview.empty')}</p>;
- return <section className="plain">{subjects.map(person=>{
+ return <section className="plain">{limitsFor&&<SubLimits householdId={householdId} session={session} language={language} subjectId={limitsFor.membershipId} name={limitsFor.name} onClose={()=>setLimitsFor(undefined)}/>}{subjects.map(person=>{
   const theirs=tasks.filter(task=>task.role==='creator'&&task.assigneeId===person.membershipId);
   const review=theirs.filter(task=>task.state==='submitted'),overdue=theirs.filter(task=>task.dueAt&&Date.parse(task.dueAt)<now&&!['done','declined','cancelled','submitted'].includes(task.state));
   const asks=waiting.filter(item=>item.counterpartId===person.membershipId);
@@ -202,7 +204,8 @@ export function Overview({householdId,session,language,format,timeZone,data,auth
    </ul>}
    <div className="workspace-actions">{person.power.tasks&&<button type="button" className="secondary" onClick={()=>onAssign(person.membershipId)}>{t('overview.assign')}</button>}{(data.people??[]).some(p=>p.membershipId===person.membershipId&&p.subject)&&<button type="button" className="secondary" onClick={()=>setBreachFor(person.membershipId)}>{t('overview.recordBreach')}</button>}
     {person.power.tasks&&<PersonHabits habits={habits} subjectId={person.membershipId} name={person.name} householdId={householdId} session={session} language={language} timeZone={timeZone} canOutcomes={person.power.outcomes} onChanged={onChanged}/>}
-    <OutcomeActions power={person.power} name={person.name} householdId={householdId} session={session} language={language} onChanged={onChanged}/></div>
+    <OutcomeActions power={person.power} name={person.name} householdId={householdId} session={session} language={language} onChanged={onChanged}/>
+    {(person.power.tasks||person.power.approve||person.power.outcomes||person.power.manage)&&<button type="button" className="secondary" onClick={()=>setLimitsFor(person)}>{t('domLimits.open')}</button>}</div>
    {(()=>{const mine=progress?.people?.find(p=>p.membershipId===person.membershipId);return mine&&progress?.today?<details className="settings-group"><summary>{t('progress.title')}</summary><PersonProgress person={mine} today={progress.today} language={language} format={format}/></details>:null;})()}
   </div>;
  })}

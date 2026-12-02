@@ -34,6 +34,7 @@ Owner decision, 21 November 2026: a task is approved by several people ranked ab
 
 ## Direct outcomes
 
+- **Limits:** every Dom with a right over a sub reads the sub's safeword, hard and soft limits, aftercare and blocked activities, read-only; the sub can hide fields ([CONSENT_SAFETY.md](CONSENT_SAFETY.md#a-dom-reads-their-subs-limits)).
 - **Points:** someone with points-and-punishments authority adds or removes points with an optional reason. The balance can be negative and is shown consistently throughout the app.
   - **Quick points** (owner request, 28 November 2026): the person card under People shows the balance between a − and a + button, as on a profile in Obedience. Each tap is one point. Taps made close together are combined into one adjustment without a reason (one record and one notice); the display updates immediately and the request is sent after a short pause. The *Points* button still allows a larger amount with a reason.
 - **Punishment:** creates an ordinary shared task assigned directly to the sub, with the usual inbox notice. It can be linked to a breach record.

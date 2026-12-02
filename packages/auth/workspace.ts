@@ -4,6 +4,7 @@ import {containsDisguisedText} from './text.js';
 import {validTaskSchedule,type TaskSchedule} from './partner.js';
 import {uuid} from './delegation.js';
 import type {WorkspaceAction} from './workspace-actions.js';
+import {validLimitsHidden,type LimitsView} from './dom-limits.js';
 import {validAutomationFields,validAutomationCatalogReference,validAttachedAutomationConfig,type AutomationListing,type AutomationPreview} from './automation.js';
 export {workspaceActions,isWorkspaceAction,type WorkspaceAction} from './workspace-actions.js';
 export class WorkspaceError extends Error{constructor(public kind:'invalid'|'denied'|'conflict'|'capacity'|'paused'|'horizon'|'unavailable'){super('workspace.'+kind);}}
@@ -41,7 +42,7 @@ export type PlanUsage=Record<string,{used:number;limit:number}>;
 export const planFreezeKinds=['series','habit','routine','shop'] as const;
 export type PlanFreezeKind=typeof planFreezeKinds[number];
 export type PlanFrozenGroup={kind:PlanFreezeKind;personId:string|null;personName:string|null;limit:number;items:{id:string;title:string;frozen:boolean}[]};
-export type WorkspaceResult={webhooks?:WebhookListing;automation?:AutomationListing;preview?:AutomationPreview;ruleId?:string;session?:PlaySession;sessionId?:string;planner?:Planner;usage?:PlanUsage;frozen?:PlanFrozenGroup[];householdId:string;operationId:string;actorMembershipId:string;status:'listed'|'applied';taskId?:string;task?:TaskDetail;
+export type WorkspaceResult={limitsView?:LimitsView;webhooks?:WebhookListing;automation?:AutomationListing;preview?:AutomationPreview;ruleId?:string;session?:PlaySession;sessionId?:string;planner?:Planner;usage?:PlanUsage;frozen?:PlanFrozenGroup[];householdId:string;operationId:string;actorMembershipId:string;status:'listed'|'applied';taskId?:string;task?:TaskDetail;
  household?:{name:string;timeZone:string;version:string;canEdit:boolean;status:'active'|'paused';epoch:string;memberEpoch:string;selfPaused:boolean;memberCount:number};
  series?:PersonalSeries[];pointsSettings?:PointsSettings;hasUnreadTaskInbox?:boolean;changeCursor?:string;changed?:('workspace'|'tasks'|'notices'|'routines'|'library'|'dynamic'|'catalog')[];counts?:{open:number;done:number;overdue:number;unassigned:number};tasks?:TaskSummary[];nextCursor?:string|null};
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -91,6 +92,8 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='webhookState')names.push('destinationId','version','state');
  if(action==='webhookTest')names.push('destinationId','version');
  if(action==='automationList')names.push('archived');
+ if(action==='limitsView')names.push('subjectId');
+ if(action==='limitsSharing')names.push('hidden');
  if(action==='automationSave')names.push('ruleId','version','fields');
  if(action==='automationState')names.push('ruleId','version','state');
  if(action==='automationPreview')names.push('fields');
@@ -103,6 +106,8 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if((action==='webhookTest'||action==='webhookState')&&(!uuid(value.destinationId)||!version(value.version)))throw new WorkspaceError('invalid');
  if(action==='webhookState'&&!['enabled','disabled','deleted'].includes(String(value.state)))throw new WorkspaceError('invalid');
  if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
+ if(action==='limitsView'&&!uuid(value.subjectId))throw new WorkspaceError('invalid');
+ if(action==='limitsSharing'&&!validLimitsHidden(value.hidden))throw new WorkspaceError('invalid');
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
  if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');
  if(action==='automationPreview'&&(value.fields as {condition?:{operator:string}}).condition?.operator&&((value.fields as {condition:{operator:string}}).condition.operator!=='always'))throw new WorkspaceError('invalid');
