@@ -2265,6 +2265,26 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      const limReads=(await db.owner.query("SELECT parameters FROM pactaris.audit_events WHERE household_id=$1 AND event_key='workspace.limitsView' AND resource_id=$2",[home.householdId,D.member])).rows;
      assert.equal(limReads.length,2);assert.ok(!JSON.stringify(limReads).includes('Red'));
      assert.equal((await limitsWs(D,'limitsSharing',{hidden:[]})).status,200);
+     // A paused relationship stops points and punishments, by hand and by automation (code review finding 1).
+     const heldPair=(await db.owner.query('SELECT relationship_id FROM pactaris.authority_pairs WHERE household_id=$1 AND holder_id=$2 AND subject_id=$3',[home.householdId,A.member,D.member])).rows[0];
+     assert.ok(heldPair,'the Dom link carries a relationship');
+     const hold=(paused:boolean)=>db.owner.query(`INSERT INTO pactaris.relationship_holds(household_id,relationship_id,membership_id,paused) VALUES($1,$2,$3,$4)
+      ON CONFLICT(household_id,relationship_id,membership_id) DO UPDATE SET paused=excluded.paused`,[home.householdId,heldPair.relationship_id,D.member,paused]);
+     await hold(true);
+     const pointsBefore=(await view(D)).myPoints;
+     const heldManual=await au(A,'pointsAdjust',{subjectId:D.member,points:2,reason:''});assert.equal(heldManual.status,409);assert.equal(heldManual.data.code,'authority_paused');
+     assert.equal((await au(A,'punishmentGive',{subjectId:D.member,title:'Lines',description:'',exchangeId:null})).status,409);
+     await db.owner.query("UPDATE pactaris.automation_rules SET state='archived' WHERE household_id=$1",[home.householdId]);
+     const heldRule=await auto(A,'automationSave',{ruleId:null,version:null,fields:{...ruleFields,name:'Held rule',threshold:1,windowDays:1,dailyLimit:5}});assert.equal(heldRule.status,200,heldRule.body);
+     // A breach cannot be recorded during the hold either; an event already queued from before must not act.
+     assert.equal((await ex(A,'exchangeCreate',{kind:'breach',recipientId:D.member,title:'During hold',body:'',dueAt:null})).status,404);
+     await db.owner.query("SELECT pactaris.automation_record($1,'breach',$2,gen_random_uuid(),NULL,'held:'||gen_random_uuid()::text)",[home.householdId,D.member]);await automation();
+     assert.equal((await view(D)).myPoints,pointsBefore,'no points move while the relationship is paused');
+     assert.equal((await auto(A,'automationList',{archived:false})).data.automation.rules.find((r:any)=>r.ruleId===heldRule.data.ruleId).runs[0].outcome,'paused');
+     await hold(false);
+     const released=await au(A,'pointsAdjust',{subjectId:D.member,points:2,reason:''});assert.equal(released.status,200,released.body);
+     await au(A,'pointsAdjust',{subjectId:D.member,points:-2,reason:''});
+     await db.owner.query("UPDATE pactaris.automation_rules SET state='archived' WHERE household_id=$1",[home.householdId]);
      // Planner: one dated view per person, limited to what the viewer can already see.
      const plannerDay=(await db.owner.query("SELECT to_char((now() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS d")).rows[0].d;
      const planner=(p:Person,query:string)=>api(base+'/planner?from='+plannerDay+'&days=7&timeZone=UTC'+query,'GET',undefined,p.session);

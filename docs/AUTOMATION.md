@@ -89,7 +89,7 @@ Migration `0081_automation_catalog` adds the reward action and composite catalog
 
 The worker skips the run and records why when any of these hold:
 - the dynamic is stopped;
-- either person is paused or has left (`paused`);
+- either person is paused or has left, or the relationship that carries the Dom right is paused or ended (`paused`; migration 0088, `authority_held`);
 - the Dom no longer holds the right (`noRight`);
 - points are off for the dynamic (`pointsOff`);
 - the sub blocked that kind of outcome (`blocked`): rewards for *give points*, consequences for *take points* and punishments;

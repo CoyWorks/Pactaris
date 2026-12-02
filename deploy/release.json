@@ -834,6 +834,13 @@
       "path": "migrations/instance/0087_dom_limits_view.sql",
       "sha256": "a5066bd5ab37698818ae050f13f2ec37828820843225317e82affb2133210b78",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0088_relationship_pause_wins",
+      "path": "migrations/instance/0088_relationship_pause_wins.sql",
+      "sha256": "24541ec3b29cd0d52e30edd5fae9755c3312b6e88a37d4da552d58c088072c3a",
+      "backwardCompatible": true
     }
   ]
 }
