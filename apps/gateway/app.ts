@@ -26,6 +26,7 @@ import {ProofCommandError, proofImageTypes, maxProofUpload, type ProofType} from
 import {isAuthorityAction, authorityInput, AuthorityError} from '../../packages/auth/authority.js';
 import {isExchangeAction, exchangeInput, ExchangeError} from '../../packages/auth/exchange.js';
 import {isWorkspaceAction, workspaceInput, WorkspaceError} from '../../packages/auth/workspace.js';
+import {workspaceReadActions} from '../../packages/auth/workspace-actions.js';
 import type {GatewayWorkspace} from './workspace.js';
 import {isConsentAction, consentInput, ConsentError} from '../../packages/auth/consent.js';
 import type {GatewayConsent} from './consent.js';
@@ -2154,14 +2155,7 @@ export function createGatewayApp(
         throw new WorkspaceError('invalid');
       const input = workspaceInput(action, req.body);
       if (!workspace) throw new WorkspaceError('unavailable');
-      if (
-        action !== 'taskRead' &&
-        action !== 'personalSeriesList' &&
-        action !== 'sessionRead' &&
-        action !== 'automationList' &&
-        action !== 'automationPreview' &&
-        !(await store.throttle('workspace:' + session.account.id))
-      ) {
+      if (!workspaceReadActions.has(action) && !(await store.throttle('workspace:' + session.account.id))) {
         res.status(429).json({code: 'rate_limited', messageKey: 'errors.rateLimited'});
         return;
       }

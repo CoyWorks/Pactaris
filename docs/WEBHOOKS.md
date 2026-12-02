@@ -97,3 +97,11 @@ Sharing approvals were removed (Instance migration `0086_webhook_owner_notificat
 ## Delivery worker
 
 Webhooks are delivered by their own loop in the Instance worker, next to the regular tick (code review finding 3). A pass sends in up to four parallel lanes, stops claiming after 20 seconds or 40 deliveries, and claims one delivery at a time. A slow or unreachable endpoint holds one lane for at most one request (5 s DNS + 5 s HTTP) and never delays reminders, automation or the scheduler. The restore fence applies as for the tick. A failed pass logs `webhook.deferred` and tries again on the next interval.
+
+## Conventions to know when reading the SQL
+
+These are deliberate shortcuts in released migrations; they cannot be changed in place, so they are written down here.
+
+- **Test deliveries** (`webhookTest`, migration 0083) store the destination ID in `webhook_deliveries.rule_id`, because the column is not null and a test has no rule. `is_test` is the field to check; never join a test delivery's `rule_id` to `automation_rules`.
+- **Habit periods** reach `webhook_capture` (migration 0082) only through the automation event's `dedupe` key, which is `habit:<habit id>:<period start date>`. The period is read back with `split_part(dedupe, ':', 3)`. Keep that format when changing how habit events are recorded.
+

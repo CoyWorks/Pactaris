@@ -35,5 +35,16 @@ export const workspaceActions = [
   'webhookTest',
 ] as const;
 export type WorkspaceAction = (typeof workspaceActions)[number];
+/** Actions that only read. The gateway does not count them against the workspace write throttle, so refreshing
+ * a screen never answers 429. */
+export const workspaceReadActions: ReadonlySet<WorkspaceAction> = new Set<WorkspaceAction>([
+  'taskRead',
+  'personalSeriesList',
+  'sessionRead',
+  'automationList',
+  'automationPreview',
+  'limitsView',
+  'webhookList',
+]);
 export const isWorkspaceAction = (value: unknown): value is WorkspaceAction =>
   typeof value === 'string' && (workspaceActions as readonly string[]).includes(value);

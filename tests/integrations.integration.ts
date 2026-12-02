@@ -302,6 +302,41 @@ test(
       assert.ok(!JSON.stringify(exported).includes('sealed_config'));
       assert.ok(!JSON.stringify(exported).includes('a'.repeat(64)));
       await assert.rejects(() => worker!.query('SELECT * FROM pactaris.webhook_receipts'), /permission denied/);
+      // Account deletion clears integration data itself, without relying on the membership status triggers.
+      const kept = randomUUID();
+      await manage(
+        'webhookSave',
+        {...save, operationId: kept},
+        {
+          ...prepared,
+          sealedConfig: sealIntegration(server, integrationContext(h, member, kept), config),
+        },
+      );
+      const queued = {membershipId: member, operationId: randomUUID(), destinationId: kept, version: '1'};
+      await manage('webhookTest', queued, {testPayload: {...payload, id: queued.operationId}});
+      assert.equal(
+        (
+          await q(
+            "SELECT count(*)::int n FROM pactaris.webhook_deliveries WHERE destination_id=$1 AND state='pending'",
+            [kept],
+          )
+        )[0]!.n,
+        1,
+      );
+      await q('SELECT pactaris.account_erase_content($1,$2)', [h, actor]);
+      assert.deepEqual(
+        (
+          await q(
+            'SELECT enabled,archived,sealed_config IS NULL AS sealed_gone,recipient,name=id::text AS name_gone FROM pactaris.webhook_destinations WHERE id=$1',
+            [kept],
+          )
+        )[0],
+        {enabled: false, archived: true, sealed_gone: true, recipient: '', name_gone: true},
+      );
+      assert.deepEqual(
+        await q('SELECT state,payload FROM pactaris.webhook_deliveries WHERE destination_id=$1', [kept]),
+        [{state: 'cancelled', payload: null}],
+      );
     } finally {
       await worker?.end();
       await db?.end();
