@@ -140,3 +140,7 @@ Further rules:
 - Thresholds on the points balance.
 - Rules on purchases.
 - Inbound API tokens and broader integrations: #43.
+
+## Reward notices
+
+When a rule grants a catalogue reward, the person receiving it gets a `reward` notice from the Dom who set the rule (migration `0089_reward_notice`). The earlier `automation` notice to that person could never be seen; such notices are no longer stored.

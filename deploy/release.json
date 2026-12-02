@@ -841,6 +841,13 @@
       "path": "migrations/instance/0088_relationship_pause_wins.sql",
       "sha256": "24541ec3b29cd0d52e30edd5fae9755c3312b6e88a37d4da552d58c088072c3a",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0089_reward_notice",
+      "path": "migrations/instance/0089_reward_notice.sql",
+      "sha256": "21e20ee21b3cead035b5fac8e7c40f312340414069a97777b392cacf50062ca7",
+      "backwardCompatible": true
     }
   ]
 }

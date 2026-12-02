@@ -94,6 +94,12 @@ test('item conditions: migrations, period snapshots, atomic effects, permissions
   let earned=await q("SELECT * FROM pactaris.reward_redemptions WHERE terms->>'source'='automation'");
   assert.equal(earned.length,2);assert.ok(earned.every(r=>r.points===0&&r.state==='requested'&&r.terms.title==='Choose a film'));
   assert.equal((await q('SELECT count(*)::int n FROM pactaris.reward_point_entries'))[0]!.n,0);
+  // The sub sees a 'reward' notice per granted reward, from the Dom; no invisible 'automation' notice is stored for them.
+  const rewardNotices=await q("SELECT resource_id,actor_id FROM pactaris.member_notices WHERE household_id=$1 AND recipient_id=$2 AND kind='reward'",[h,sub]);
+  assert.deepEqual(rewardNotices.map(n=>n.resource_id).sort(),earned.map(r=>r.id).sort());assert.ok(rewardNotices.every(n=>n.actor_id===member));
+  assert.equal((await q("SELECT count(*)::int n FROM pactaris.member_notices WHERE household_id=$1 AND recipient_id=$2 AND kind='automation'",[h,sub]))[0]!.n,0);
+  assert.equal((await q('SELECT pactaris.notice_visible($1,$2,$3,$4) v',[h,sub,'reward',earned[0]!.id]))[0]!.v,true);
+  assert.equal((await q('SELECT pactaris.notice_visible($1,$2,$3,$4) v',[h,member,'reward',earned[0]!.id]))[0]!.v,false);
   await worker.query('SELECT pactaris.run_automation($1)',[instance]);assert.equal((await q("SELECT count(*)::int n FROM pactaris.reward_redemptions WHERE terms->>'source'='automation'"))[0]!.n,2);
   // Fulfilment is a separate recorded action; it still costs zero points.
   await worker.query("SELECT pactaris.reward_redemption_command($1,$2,$3,$4,'redemptionFulfill',$5,$6)",[h,instance,actor,randomUUID(),{membershipId:member,redemptionId:earned[0]!.id,version:'1'},'a'.repeat(64)]);
