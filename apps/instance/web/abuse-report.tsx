@@ -18,6 +18,7 @@ export function ReportPanel({csrfToken,language,households=[],initialCategory='b
       const response=await fetch('/api/account/report',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
         body:JSON.stringify({operationId,category,householdId:household||null,details}),cache:'no-store',signal:AbortSignal.timeout(12000)});
       if(response.status===400){setMessage('account.reportInvalid');return;}
+      if(response.status===409){setMessage('account.reportConflict');setOperationId(crypto.randomUUID());return;}
       if(response.status===429){setMessage('errors.rateLimited');return;}
       if(response.status!==201)throw Error('report.unavailable');
       setMessage('account.reportReceived');setDetails('');setOperationId(crypto.randomUUID());

@@ -25,7 +25,8 @@ export class Moderation {
       `INSERT INTO pactaris.abuse_reports(id,reporter_account_id,category,household_id,details) VALUES($1,$2,$3,$4,$5)
        ON CONFLICT (id) DO NOTHING RETURNING id`,[input.operationId,reporterId,input.category,input.householdId,input.details]);
     if(result.rowCount)return true;
-    const existing=await this.pool.query('SELECT 1 FROM pactaris.abuse_reports WHERE id=$1 AND reporter_account_id=$2',[input.operationId,reporterId]);
+    const existing=await this.pool.query(`SELECT 1 FROM pactaris.abuse_reports WHERE id=$1 AND reporter_account_id=$2 AND category=$3 AND household_id IS NOT DISTINCT FROM $4::uuid AND details=$5`,
+      [input.operationId,reporterId,input.category,input.householdId,input.details]);
     return Boolean(existing.rowCount);
   }
   async reports(state:'open'|'closed',after:string|null){

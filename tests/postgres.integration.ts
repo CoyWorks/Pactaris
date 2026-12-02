@@ -604,6 +604,9 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
   const report={operationId:reportId,category:'bug' as const,householdId:null,details:'Synthetic report'};
   assert.equal(await moderation.report(reporter.id,report),true);assert.equal(await moderation.report(reporter.id,report),true);
   assert.equal(await moderation.report(target.id,report),false);
+  assert.equal(await moderation.report(reporter.id,{...report,details:'Changed report'}),false);
+  assert.equal(await moderation.report(reporter.id,{...report,category:'other'}),false);
+  assert.equal(await moderation.report(reporter.id,{...report,householdId:randomUUID()}),false);
   assert.equal((await moderation.reports('open',null)).reports.filter(r=>r.id===reportId).length,1);
   assert.equal(await moderation.close(account.id,reportId,'actioned'),true);assert.equal(await moderation.close(account.id,reportId,'noAction'),false);
   await store.createSession('target-session',target,'csrf',60,120);
