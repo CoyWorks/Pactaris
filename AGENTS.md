@@ -83,6 +83,7 @@ Build a public, mobile-first BDSM/SM/kink platform for consenting adults, Dom/su
 
 - Read docs/LOGIN_GATEWAY.md and docs/LOGIN_ROLLOUT.md before authentication, gateway, migration, delegation or setup changes. Gateway owns the browser session; no browser cookies or IdP tokens are passed to Instances. Keep per-request signed instance/household/method/path/purpose validation, replay rejection and live local membership/RLS enforcement.
 - Preserve separate non-owner runtime, schema-migration and read-only BYPASSRLS backup roles. Migration/backup credential files remain root-only and must never be copied into service-readable secrets.
+- Before changing a SQL function, find its current body in docs/schema/instance.md and follow "Changing a SQL function" in docs/schema/README.md: wrap the current layer in a new migration; never edit or copy from an older migration.
 - The old direct-Instance OIDC blueprint is a historical test setup. The new pactaris-gateway blueprint is for fresh central clients; never reimport either over a working client without reviewing issuer/slug/callback/secret preservation.
 
 
