@@ -761,6 +761,7 @@
   "account.reportOther": "Other",
   "account.reportDetails": "What happened, or what would help",
   "account.reportSend": "Send report",
+  "account.reportConflict": "An earlier version may have been sent. Check this report, then send it as a new report if needed.",
   "account.reportReceived": "Thank you. Your report was received.",
   "account.reportInvalid": "Choose a category and describe the problem in at most 1000 characters.",
   "operator.reportsEmpty": "There are no open reports.",
