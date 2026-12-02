@@ -8,7 +8,7 @@ import {randomUUID} from 'node:crypto';
 import pg from 'pg';
 import {migrate} from '../packages/db/migrations.js';
 const admin=process.env.TEST_DATABASE_URL;
-test('webhook snapshots, explicit consent, leases, retries, private destinations and revocation',{skip:!admin,timeout:60000},async()=>{
+test('webhook snapshots without approvals, sensitive-data exclusion, leases, retries, private destinations and revocation',{skip:!admin,timeout:60000},async()=>{
  const folder=await mkdtemp(join(tmpdir(),'webhook-fixture-'));
  const root=new pg.Pool({connectionString:admin}),name='hooks_'+randomUUID().replaceAll('-',''),owner=name+'_o',runtime=name+'_r',backup=name+'_b';let db:pg.Pool|undefined,worker:pg.Pool|undefined;
  const url=(role:string)=>{const u=new URL(admin!);u.pathname='/'+name;u.username=role;u.password='fixture';return u.href;};
@@ -25,14 +25,17 @@ test('webhook snapshots, explicit consent, leases, retries, private destinations
   await worker.query('SELECT pactaris.webhook_sync($1,$2)',[instance,JSON.stringify([metadata])]);
   const config={name:'External workflow',subjectId:sub,trigger:'taskDone',resourceId:null,threshold:1,windowDays:1,action:'webhook',points:null,title:null,description:'Task notification',dailyLimit:20,webhookId:endpoint,webhookReference:'CRM-1842'};
   await worker.query('SELECT pactaris.automation_save($1,$2,$3,$4)',[h,instance,actor,{membershipId:member,operationId:rule,ruleId:null,version:null,fields:config}]);
-  const consent=async(who:string,mem:string,allowed:boolean)=>worker!.query('SELECT pactaris.webhook_command($1,$2,$3,$4,true)',[h,instance,who,{membershipId:mem,operationId:randomUUID(),destinationId:endpoint,allowed}]);
+  const approve=async(who:string,mem:string)=>worker!.query('SELECT pactaris.webhook_command($1,$2,$3,$4,true)',[h,instance,who,{membershipId:mem,operationId:randomUUID(),destinationId:endpoint,allowed:true}]);
   const finishTask=async()=>{
    const id=randomUUID(),pair=(await q('SELECT * FROM pactaris.authority_pairs WHERE household_id=$1 AND holder_id=$2 AND subject_id=$3',[h,member,sub]))[0]!;
    await q("INSERT INTO pactaris.partner_tasks(household_id,id,creator_id,assignee_id,agreement_id,agreement_version,fields,state) VALUES($1,$2,$3,$4,$5,1,$6,'assigned')",[h,id,member,sub,pair.agreement_id,{title:'Useful task',description:'Detailed instructions',priority:'high',dueAt:'2026-12-01T18:00:00Z',proofRequired:true,rewardPoints:5,sharedReward:{title:'Movie',description:'An evening'}}]);
    await q("UPDATE pactaris.partner_tasks SET state='done',version=version+1 WHERE id=$1",[id]);return id;
   };
-  await finishTask();await worker.query('SELECT pactaris.run_automation($1)',[instance]);assert.equal((await q('SELECT count(*)::int n FROM pactaris.webhook_deliveries'))[0]!.n,0,'unconsented data cannot leave');
-  await consent(actor,member,true);await finishTask();await worker.query('SELECT pactaris.run_automation($1)',[instance]);assert.equal((await q('SELECT count(*)::int n FROM pactaris.webhook_deliveries'))[0]!.n,0,'owner approval cannot replace subject consent');await consent(subActor,sub,true);
+  // Owner decision, 2 December 2026: a Dom's own notification about the sub's task needs no approval from the sub.
+  await assert.rejects(()=>approve(subActor,sub),/workspace.invalid/,'there is no approval step any more');
+  await finishTask();await worker.query('SELECT pactaris.run_automation($1)',[instance]);
+  assert.equal((await q('SELECT count(*)::int n FROM pactaris.webhook_deliveries'))[0]!.n,1,'sent without approvals');
+  await q('DELETE FROM pactaris.webhook_deliveries');
   const task=await finishTask();
   await q("UPDATE pactaris.partner_tasks SET fields=jsonb_set(fields,'{description}','\"Changed afterwards\"') WHERE id=$1",[task]);
   await worker.query('SELECT pactaris.run_automation($1)',[instance]);
@@ -40,7 +43,7 @@ test('webhook snapshots, explicit consent, leases, retries, private destinations
   const lease=randomUUID(),delivery=await claim(lease);assert.ok(delivery);assert.equal(delivery.payload.automation.reference,'CRM-1842');
   assert.equal(delivery.payload.source.resource.id,task);assert.equal(delivery.payload.source.resource.description,'Detailed instructions');assert.equal(delivery.payload.source.resource.proofRequired,true);
   assert.equal(delivery.payload.source.resource.configuredReward.points,5);assert.equal(delivery.payload.source.subject.membershipId,sub);
-  const serialized=JSON.stringify(delivery.payload);assert.ok(!serialized.includes('proofId'));assert.ok(!serialized.includes('accountId'));assert.ok(!serialized.includes('secret'));assert.equal(await claim(randomUUID()),null,'active lease cannot be stolen');
+  const serialized=JSON.stringify(delivery.payload);for(const word of ['proofId','proofs','photo','video','agreement','limits','blockedActivities','playSession','reflection','accountId','email'])assert.ok(!serialized.includes(word),'never sent: '+word);assert.ok(!serialized.includes('accountId'));assert.ok(!serialized.includes('secret'));assert.equal(await claim(randomUUID()),null,'active lease cannot be stolen');
   await worker.query('SELECT pactaris.webhook_finish($1,$2,$3,500)',[instance,delivery.id,lease]);
   await q("UPDATE pactaris.webhook_deliveries SET next_attempt=now()-interval '1 second' WHERE id=$1",[delivery.id]);
   const retryLease=randomUUID(),retry=await claim(retryLease);assert.equal(retry.id,delivery.id);assert.deepEqual(retry.payload,delivery.payload,'retries preserve payload and ID');
@@ -57,16 +60,18 @@ test('webhook snapshots, explicit consent, leases, retries, private destinations
   assert.equal((await q('SELECT payload FROM pactaris.webhook_deliveries WHERE id=$1',[habitDelivery.id]))[0]!.payload,null,'pause clears a leased payload even after resume');
   assert.equal((await q('SELECT webhook_context FROM pactaris.automation_events WHERE resource_id=$1',[habit]))[0]!.webhook_context,null,'source pause cannot leave a replayable snapshot');
   const next=await finishTask();await worker.query('SELECT pactaris.run_automation($1)',[instance]);
-  await consent(subActor,sub,false);assert.equal(await claim(randomUUID()),null);assert.equal((await q("SELECT count(*)::int n FROM pactaris.webhook_deliveries WHERE state='cancelled' AND payload IS NULL AND rule_id=(SELECT id FROM pactaris.automation_rules WHERE name='External workflow')"))[0]!.n,1);
+  // The sub's own pause stops and clears what was queued about them.
+  await q('UPDATE pactaris.memberships SET safety_paused=true WHERE household_id=$1 AND id=$2',[h,sub]);assert.equal(await claim(randomUUID()),null);await q('UPDATE pactaris.memberships SET safety_paused=false WHERE household_id=$1 AND id=$2',[h,sub]);assert.equal((await q("SELECT count(*)::int n FROM pactaris.webhook_deliveries WHERE state='cancelled' AND payload IS NULL AND rule_id=(SELECT id FROM pactaris.automation_rules WHERE name='External workflow')"))[0]!.n,1);
   const own=randomUUID();await q("INSERT INTO pactaris.tasks(household_id,id,creator_membership_id,title,description,priority) VALUES($1,$2,$3,'Personal workflow','Own instructions','normal')",[h,own,member]);
   await worker.query('SELECT pactaris.automation_attach($1,$2,$3,$4)',[h,instance,actor,{membershipId:member,operationId:own,itemId:own,kind:'task',automation:{completed:[{action:'webhook',points:null,title:null,description:'',webhookId:endpoint,webhookReference:'OWN-12'}],missed:[]}}]);
   await q("UPDATE pactaris.tasks SET state='done',version=version+1 WHERE id=$1",[own]);await worker.query('SELECT pactaris.run_automation($1)',[instance]);
   const ownDelivery=await claim(randomUUID());assert.equal(ownDelivery.payload.type,'ownTaskDone');assert.equal(ownDelivery.payload.automation.reference,'OWN-12');assert.equal(ownDelivery.payload.source.subject.membershipId,member);assert.equal(ownDelivery.payload.source.resource.description,'Own instructions');
   await q("UPDATE pactaris.tasks SET state='archived' WHERE id=$1",[own]);assert.equal((await q('SELECT state FROM pactaris.webhook_deliveries WHERE id=$1',[ownDelivery.id]))[0]!.state,'cancelled');
-  // A destination change clears both grants; no queued data is redirected.
-  await consent(subActor,sub,true);await worker.query('SELECT pactaris.webhook_sync($1,$2)',[instance,JSON.stringify([{...metadata,fingerprint:'b'.repeat(64)}])]);
-  assert.equal((await q('SELECT count(*)::int n FROM pactaris.webhook_consents'))[0]!.n,0);
-  await assert.rejects(()=>consent('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002',true),/workspace.denied/);
+  // A destination change cancels what was queued; no data is redirected to the new address.
+  await finishTask();await worker.query('SELECT pactaris.run_automation($1)',[instance]);
+  const queued=(await q("SELECT count(*)::int n FROM pactaris.webhook_deliveries WHERE state='pending'"))[0]!.n;assert.ok(queued>0);
+  await worker.query('SELECT pactaris.webhook_sync($1,$2)',[instance,JSON.stringify([{...metadata,fingerprint:'b'.repeat(64)}])]);
+  assert.equal((await q("SELECT count(*)::int n FROM pactaris.webhook_deliveries WHERE state='pending'"))[0]!.n,0);
   await assert.rejects(()=>worker!.query('SELECT * FROM pactaris.webhook_deliveries'),/permission denied/);
   await assert.rejects(()=>worker!.query('SELECT pactaris.webhook_command($1,$2,$3,$4,false)',[h,randomUUID(),actor,{membershipId:member,operationId:randomUUID()}]),/workspace.denied/);
   assert.ok(next);

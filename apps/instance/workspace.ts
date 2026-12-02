@@ -39,9 +39,9 @@ export class InstanceWorkspace{
     // The command returns a refreshed listing; the transport acknowledges this mutation.
     const out=result.rows[0].result as WorkspaceResult;out.status='applied';if(out.webhooks)out.webhooks.canManage=!!this.config.storage;return out;
    }
-   if(action==='webhookList'||action==='webhookConsent'){
+   if(action==='webhookList'){
     await syncWebhookEndpoints(db,this.config);
-    const result=await db.query('SELECT pactaris.webhook_command($1,$2,$3,$4,$5) AS result',[householdId,this.config.instanceId,verified.accountId,input,action==='webhookConsent']);
+    const result=await db.query('SELECT pactaris.webhook_command($1,$2,$3,$4,$5) AS result',[householdId,this.config.instanceId,verified.accountId,input,false]);
     await db.query('COMMIT');const out=result.rows[0].result as WorkspaceResult;if(out.webhooks)out.webhooks.canManage=!!this.config.storage;return out;
    }
    if(action==='workspaceChanges'){
