@@ -31,4 +31,4 @@ A report can name one of the reporter's dynamics; the form offers them. Operator
 The owner has requested blocking across invitations and existing interactions,
 including hiding shared tasks and access between the two people. This is not yet
 implemented. The cross-instance, privacy and safety requirements are documented in
-[BLOCKING_DESIGN.md](BLOCKING_DESIGN.md); unblock behaviour remains to be decided.
+[BLOCKING_DESIGN.md](BLOCKING_DESIGN.md). The owner chose automatic resumption after unblocking, subject to current consent, rights and pause checks.

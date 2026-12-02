@@ -32,5 +32,10 @@ the two people. A block must protect existing dynamic members and their own data
   boundaries without making the gateway a shared content database. A stale or
   unreachable instance must fail closed for affected interactions.
 
-The behaviour on unblocking, including whether prior agreements and automations
-resume, is awaiting the owner's decision. No code in this document implements blocking.
+The owner decided that existing agreements and automations automatically resume
+when the block is lifted, subject to all current consent, authority, membership,
+pause, safety and expiry checks. Unblocking must not clear a separate pause,
+reinstate revoked consent or replay work missed during the block. The block itself
+must remain distinct from a pause or consent revocation.
+
+No code in this document implements blocking.
