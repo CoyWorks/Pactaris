@@ -29,17 +29,81 @@ export async function syncWebhookEndpoints(db:Pick<pg.Pool,'query'>|pg.PoolClien
  const endpoints=loadWebhookEndpoints(config.webhooksFile);
  await db.query('SELECT pactaris.webhook_sync($1,$2)',[config.instanceId,JSON.stringify(endpoints.map(e=>({id:e.id,householdId:e.householdId,ownerId:e.ownerId,name:e.name,origin:new URL(e.url).origin,fingerprint:endpointFingerprint(e)})))]);return endpoints;
 }
-/** Lease + stable delivery IDs give at-least-once delivery. Receivers deduplicate by ID. */
-export async function deliverWebhooks(pool:pg.Pool,config:Pick<InstanceConfig,'instanceId'|'webhooksFile'|'storage'>,send=postWebhook):Promise<void>{
- const endpoints=await syncWebhookEndpoints(pool,config);
- for(let n=0;n<10;n++){
-  const lease=randomUUID(),row=(await pool.query('SELECT pactaris.webhook_claim($1,$2) AS delivery',[config.instanceId,lease])).rows[0]?.delivery as {id:string;destinationId:string;fingerprint:string;payload:unknown;householdId?:string;ownerId?:string;sealedConfig?:string}|null;
-  if(!row)break;
-  let status:number|null=null;
-  try{let e=endpoints.find(e=>e.id===row.destinationId&&endpointFingerprint(e)===row.fingerprint);
-   if(row.sealedConfig&&row.householdId&&row.ownerId){const integration=openIntegration(config,integrationContext(row.householdId,row.ownerId,row.destinationId),row.sealedConfig);const request=integrationRequest(integration,row.payload as Parameters<typeof integrationRequest>[1],row.id,'0');e={id:row.destinationId,householdId:row.householdId,ownerId:row.ownerId,name:'',url:request.url,secret:'',integration};}
-   if(e)status=await send(e,row.id,JSON.stringify(row.payload));
-  }catch{/* Store only a generic failure, never URLs, keys or response bodies. */}
-  await pool.query('SELECT pactaris.webhook_finish($1,$2,$3,$4)',[config.instanceId,row.id,lease,status]);
- }
+type Claimed = {
+  id: string;
+  destinationId: string;
+  fingerprint: string;
+  payload: unknown;
+  householdId?: string;
+  ownerId?: string;
+  sealedConfig?: string;
+};
+
+export type DeliveryOptions = {
+  /** Deliveries sent at the same time. Default 4. */
+  concurrency?: number;
+  /** Stop claiming new deliveries after this many milliseconds. Default 20 000. */
+  budgetMs?: number;
+  /** Most deliveries per pass. Default 40. */
+  maxDeliveries?: number;
+};
+
+/**
+ * Lease + stable delivery IDs give at-least-once delivery; receivers deduplicate by ID.
+ *
+ * One pass claims and sends deliveries in a few parallel lanes until nothing is due, the time budget is
+ * spent or the pass limit is reached. A slow or unreachable endpoint occupies one lane for at most one
+ * request (5 s DNS + 5 s HTTP), so it cannot hold up the other lanes or, since the worker runs passes
+ * on their own timer, the scheduler, reminders and automation (code review finding 3).
+ */
+export async function deliverWebhooks(
+  pool: pg.Pool,
+  config: Pick<InstanceConfig, 'instanceId' | 'webhooksFile' | 'storage'>,
+  send = postWebhook,
+  options: DeliveryOptions = {},
+): Promise<number> {
+  const concurrency = Math.max(1, Math.min(options.concurrency ?? 4, 16));
+  const deadline = Date.now() + (options.budgetMs ?? 20_000);
+  let remaining = options.maxDeliveries ?? 40;
+  let delivered = 0;
+  const endpoints = await syncWebhookEndpoints(pool, config);
+
+  async function deliverOne(row: Claimed, lease: string): Promise<void> {
+    let status: number | null = null;
+    try {
+      let endpoint = endpoints.find(e => e.id === row.destinationId && endpointFingerprint(e) === row.fingerprint);
+      if (row.sealedConfig && row.householdId && row.ownerId) {
+        const integration = openIntegration(config, integrationContext(row.householdId, row.ownerId, row.destinationId), row.sealedConfig);
+        const request = integrationRequest(integration, row.payload as Parameters<typeof integrationRequest>[1], row.id, '0');
+        endpoint = {id: row.destinationId, householdId: row.householdId, ownerId: row.ownerId, name: '', url: request.url, secret: '', integration};
+      }
+      if (endpoint) status = await send(endpoint, row.id, JSON.stringify(row.payload));
+    } catch {
+      // Store only a generic failure, never URLs, keys or response bodies.
+    }
+    await pool.query('SELECT pactaris.webhook_finish($1,$2,$3,$4)', [config.instanceId, row.id, lease, status]);
+    delivered++;
+  }
+
+  // Claims run one at a time: webhook_claim also prunes old rows, and those statements should not race
+  // each other. Only the HTTP requests run in parallel.
+  let claiming: Promise<unknown> = Promise.resolve();
+  function claim(lease: string): Promise<Claimed | null> {
+    const next = claiming.then(() => pool.query('SELECT pactaris.webhook_claim($1,$2) AS delivery', [config.instanceId, lease]));
+    claiming = next.catch(() => undefined);
+    return next.then(result => (result.rows[0]?.delivery ?? null) as Claimed | null);
+  }
+
+  async function lane(): Promise<void> {
+    while (remaining > 0 && Date.now() < deadline) {
+      remaining--;
+      const lease = randomUUID();
+      const row = await claim(lease);
+      if (!row) return;
+      await deliverOne(row, lease);
+    }
+  }
+
+  await Promise.all(Array.from({length: concurrency}, () => lane()));
+  return delivered;
 }
