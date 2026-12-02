@@ -3124,258 +3124,260 @@ Policies:
 
 `SECURITY DEFINER` functions run with the owner's rights and do their own tenant, consent and safety checks; the runtime role can call only those marked *runtime*. Names ending in `_before_<feature>` are earlier layers that a newer function wraps.
 
-| Function | Arguments | Security | Runtime |
-|---|---|---|---|
-| account_erase_content | target uuid, account uuid | definer |  |
-| account_erase_content_before_automation | target uuid, account uuid | definer |  |
-| account_erase_content_before_sessions | target uuid, account uuid | definer |  |
-| account_erasure | instance uuid, account uuid, mode text | definer | yes |
-| account_erasure_blocked | instance uuid, account uuid | definer |  |
-| account_export_page | instance uuid, account uuid, section text, after text, max_rows integer | definer | yes |
-| account_export_page_before_automation | instance uuid, account uuid, section text, after text, max_rows integer | definer |  |
-| account_export_page_before_integrations | instance uuid, account uuid, section text, after text, max_rows integer | definer |  |
-| account_export_page_before_sessions | instance uuid, account uuid, section text, after text, max_rows integer | definer |  |
-| active_household | target uuid | invoker | yes |
-| activity_guard | target uuid, instance uuid, actor uuid, member_id uuid, agreement uuid, expected_version bigint, activity text, expected_epoch bigint | definer | yes |
-| apply_task_inbox_preferences |  | definer |  |
-| assignment_policy_current | target uuid, policy uuid, revision bigint | definer |  |
-| assignment_policy_departure |  | definer |  |
-| authority_area | target uuid, holder uuid, subject uuid, area text | definer |  |
-| authority_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| authority_command_before_holds | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  |
-| authority_departure |  | definer |  |
-| authority_erasure |  | definer |  |
-| authority_export_page | instance uuid, account uuid, after text, max_rows integer | definer | yes |
-| authority_habit_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| authority_held | target uuid, holder uuid, subject uuid | definer |  |
-| authority_points | target uuid, member uuid | definer |  |
-| authority_points_set | target uuid, instance uuid, actor uuid, operation uuid, payload jsonb, fingerprint text | definer | yes |
-| authority_progress_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| authority_punish | target uuid, holder uuid, subject uuid, operation uuid, title text, description text, exchange uuid | definer |  |
-| authority_sync | target uuid | definer |  |
-| automation_apply | r pactaris.automation_rules, e pactaris.automation_events | definer |  |
-| automation_apply_before_conditions | r pactaris.automation_rules, e pactaris.automation_events | definer |  |
-| automation_apply_before_holds | r pactaris.automation_rules, e pactaris.automation_events | definer |  |
-| automation_attach | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| automation_catalog_fields | target uuid, owner_id uuid, f jsonb | definer |  |
-| automation_check | target uuid, m pactaris.memberships, f jsonb | definer |  |
-| automation_item_habit_fence |  | definer |  |
-| automation_item_hold_fence |  | definer |  |
-| automation_item_household_fence |  | definer |  |
-| automation_item_safety_fence |  | definer |  |
-| automation_json | r pactaris.automation_rules, viewer uuid | definer |  |
-| automation_json_before_conditions | r pactaris.automation_rules, viewer uuid | definer |  |
-| automation_list | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| automation_matches | r pactaris.automation_rules, e pactaris.automation_events | invoker | yes |
-| automation_member | target uuid, instance uuid, actor uuid, body jsonb | definer |  |
-| automation_notice_owner_only |  | definer |  |
-| automation_on_exchange |  | definer |  |
-| automation_on_habit_result |  | definer |  |
-| automation_on_partner_task |  | definer |  |
-| automation_on_progress |  | definer |  |
-| automation_on_task |  | definer |  |
-| automation_preview | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| automation_record | target uuid, event_kind text, subject uuid, resource uuid, parent uuid, dedupe_key text | definer |  |
-| automation_resource_title | target uuid, trigger text, resource uuid | definer |  |
-| automation_save | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| automation_save_before_catalog | target uuid, instance uuid, actor uuid, body jsonb | definer |  |
-| automation_save_before_conditions | target uuid, instance uuid, actor uuid, body jsonb | definer |  |
-| automation_scan_late | instance uuid | definer |  |
-| automation_state | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| automation_within_plan | target uuid, rule uuid | definer |  |
-| available_reward_points | target uuid, instance uuid, actor uuid, member uuid | definer |  |
-| calendar_is_hidden | target uuid, a uuid, b uuid | definer |  |
-| calendar_mark | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| cancel_departed_redemptions |  | definer |  |
-| catalog_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| catalog_departure |  | definer |  |
-| combined_task_capacity |  | definer |  |
-| command_executor |  | invoker | yes |
-| consent_command | target uuid, instance uuid, actor uuid, operation uuid, command text, body jsonb, fingerprint text | definer | yes |
-| create_household_command | target uuid, instance uuid, actor uuid, operation uuid, name text, fingerprint text | definer | yes |
-| discard_draft_attachment |  | definer |  |
-| document_assignment_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| document_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| document_departure |  | definer |  |
-| document_visible | tenant uuid, resource uuid, viewer uuid | definer |  |
-| draft_attachment_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| entitlements_apply | instance uuid, target uuid, next_version bigint, caps jsonb | definer | yes |
-| erase_text | j jsonb | invoker | yes |
-| exchange_allowed | target uuid, kind text, author uuid, recipient uuid | definer |  |
-| exchange_authority | target uuid, holder uuid, subject uuid | definer |  |
-| exchange_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| exchange_erasure |  | definer |  |
-| exchange_export_page | instance uuid, account uuid, after text, max_rows integer | definer | yes |
-| generate_task_series | target uuid, series uuid, revision bigint, instance uuid | definer |  |
-| generate_task_series_before_plan_limits | target uuid, series uuid, revision bigint, instance uuid | definer |  |
-| habit_break_erasure |  | definer |  |
-| habit_break_overlap | breaks jsonb, from_day date, until_day date | invoker |  |
-| habit_category_erasure |  | definer |  |
-| habit_delegation_safety_fence |  | definer |  |
-| habit_departure |  | definer |  |
-| habit_household_safety_fence |  | definer |  |
-| habit_link_safety_fence |  | definer |  |
-| habit_member_safety_fence |  | definer |  |
-| habit_period_start | period text, zone text, at timestamp with time zone | invoker | yes |
-| habit_period_total | target uuid, habit uuid, period text, zone text, start_day date | definer |  |
-| habit_rank_safety_fence |  | definer |  |
-| habit_relationship_safety_fence |  | definer |  |
-| habit_streaks | target uuid, habit uuid | definer | yes |
-| habit_trend | target uuid, instance uuid, actor uuid, member uuid, routine uuid, revision_id bigint, anchor date | definer | yes |
-| household_closed_at |  | invoker | yes |
-| household_lifecycle | instance uuid, grace_days integer | definer | yes |
-| household_receipt_command | target uuid, instance uuid, actor uuid, operation uuid | definer | yes |
-| integration_hold_fence |  | definer |  |
-| integration_limit_fence |  | definer |  |
-| integration_owner_fence |  | definer |  |
-| integration_relationship | target uuid, relationship uuid, owner_member uuid, subject_member uuid | definer |  |
-| integration_relationship_fence |  | definer |  |
-| integration_rule_scope |  | definer |  |
-| invitation_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
-| item_condition_units | c jsonb, total integer, goal integer | invoker |  |
-| item_condition_valid | c jsonb | invoker |  |
-| journal_agreement_decision |  | definer |  |
-| journal_agreement_version |  | definer |  |
-| journal_apply | target uuid, entry_kind text, s jsonb | definer |  |
-| journal_assignment_policy |  | definer |  |
-| journal_attachment |  | definer |  |
-| journal_authority |  | definer |  |
-| journal_checkin |  | definer |  |
-| journal_document |  | definer |  |
-| journal_exchange |  | definer |  |
-| journal_habit_break |  | definer |  |
-| journal_household |  | definer |  |
-| journal_membership |  | definer |  |
-| journal_primary |  | definer |  |
-| journal_record | target uuid, entry_kind text, entry_subject jsonb | definer |  |
-| journal_relationship |  | definer |  |
-| journal_relationship_hold |  | definer |  |
-| leave_household_command | target uuid, instance uuid, actor uuid, operation uuid, fingerprint text | definer | yes |
-| leave_household_command | target uuid, instance uuid, actor uuid, operation uuid, fingerprint text, expected uuid | definer | yes |
-| limits_reader | target uuid, viewer uuid, subject uuid | definer |  |
-| limits_sharing | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| limits_view | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| limits_view_json | target uuid, viewer uuid, subject uuid | definer |  |
-| maintenance_status |  | definer | yes |
-| member_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
-| member_lifecycle_after |  | definer |  |
-| member_lifecycle_before |  | invoker | yes |
-| membership_history_guard |  | invoker | yes |
-| notice | target uuid, recipient uuid, actor uuid, notice_kind text, resource uuid | definer |  |
-| notice_cleanup |  | definer |  |
-| notice_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| notice_erasure |  | definer |  |
-| notice_events |  | definer |  |
-| notice_kinds |  | invoker | yes |
-| notice_people_departure |  | definer |  |
-| notice_push_visible | target uuid, recipient uuid, notice_kind text, resource uuid | definer |  |
-| notice_visible | target uuid, recipient uuid, notice_kind text, resource uuid | definer |  |
-| notice_visible_before_rewards | target uuid, recipient uuid, notice_kind text, resource uuid | definer |  |
-| partner_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| partner_command_before_approvals | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  |
-| partner_command_before_effects | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  |
-| partner_command_before_inbox_titles | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  |
-| partner_command_before_point_settings | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  |
-| partner_command_before_scheduling | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  |
-| partner_departure |  | definer |  |
-| partner_snapshot | target uuid, agreement uuid, revision bigint | definer |  |
-| personal_export | target uuid, instance uuid, actor uuid, member uuid | definer | yes |
-| personal_series_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
-| personal_series_departure |  | definer |  |
-| plan_catalog_capacity |  | definer |  |
-| plan_freezable | target uuid | definer |  |
-| plan_frozen_guard |  | definer |  |
-| plan_frozen_list | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| plan_horizon_check |  | definer |  |
-| plan_horizon_date | target uuid | definer |  |
-| plan_horizon_until | target uuid | definer |  |
-| plan_item_capacity |  | definer |  |
-| plan_kind_key | kind text | invoker | yes |
-| plan_limit | target uuid, key text | definer |  |
-| plan_personal_series_since |  | definer |  |
-| plan_rebalance | target uuid | definer |  |
-| plan_room_changed |  | definer |  |
-| plan_set_frozen | target uuid, item_kind text, target_item uuid, to_freeze boolean | definer |  |
-| plan_shop_capacity |  | definer |  |
-| plan_swap | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| plan_usage | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| plan_used | target uuid, key text, person uuid | definer |  |
-| planner_move | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| planner_read | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| play_session_access | target uuid, session uuid, member uuid | definer |  |
-| play_session_delete | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| play_session_member | target uuid, instance uuid, actor uuid, body jsonb | definer |  |
-| play_session_note | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| play_session_read | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| play_session_reschedule |  | invoker |  |
-| play_session_save | target uuid, instance uuid, actor uuid, body jsonb | definer | yes |
-| prepare_task_catalog_reward | target uuid, instance uuid, actor uuid, operation uuid, member uuid, item uuid, version_id bigint | definer | yes |
-| proof_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| proof_departure |  | definer |  |
-| proof_files_expected | target uuid, ids uuid[] | definer | yes |
-| proof_mark_purged | target uuid, proof uuid | definer | yes |
-| proof_sweep | instance uuid | definer | yes |
-| purge_candidates | instance uuid, grace_days integer, dry boolean | definer | yes |
-| purge_household | target uuid, grace_days integer | definer | yes |
-| queue_task_reminder |  | definer |  |
-| ranks_above | target uuid, holder uuid, subject uuid | definer |  |
-| record_maintenance | run uuid, task text, trigger text, dry boolean, ok boolean, details jsonb | definer | yes |
-| record_task_effects |  | definer |  |
-| relationship_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
-| relationship_departure |  | definer |  |
-| restore_fenced |  | definer | yes |
-| revocation_journal_ack | instance uuid, entry_ids uuid[] | definer | yes |
-| revocation_journal_pending | instance uuid, max_entries integer | definer | yes |
-| revocation_journal_replay | instance uuid, entries jsonb, final boolean | definer | yes |
-| reward_balance | target uuid, instance uuid, actor uuid, member uuid | definer | yes |
-| reward_granted_notice |  | definer |  |
-| reward_redemption_base | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer |  |
-| reward_redemption_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
-| routine_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| routine_departure |  | definer |  |
-| routine_period | fields jsonb, day date | invoker |  |
-| run_authority_habits | instance uuid | definer | yes |
-| run_automation | instance uuid | definer | yes |
-| run_personal_scheduler | instance uuid | definer | yes |
-| run_personal_scheduler_before_plan_limits | instance uuid | definer |  |
-| run_retention | instance uuid, run uuid, trigger text, dry boolean, receipt_days integer, notice_days integer | definer | yes |
-| run_session_reminders | instance uuid | definer | yes |
-| run_task_reminders | instance uuid | definer | yes |
-| run_task_scheduler | instance uuid | definer | yes |
-| series_departure |  | definer |  |
-| shared_checkin_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| shop_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes |
-| shop_week_start | target uuid | definer |  |
-| task_approval_state | target uuid, task uuid | definer |  |
-| task_default_capacity |  | invoker | yes |
-| task_delivery_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb | definer | yes |
-| task_departure |  | definer |  |
-| task_inbox_preference_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb | definer | yes |
-| task_inbox_sender_preference |  | definer |  |
-| task_occurrence_at | rule jsonb, day date | invoker |  |
-| task_proof_state | target uuid, task uuid, member uuid | definer |  |
-| transfer_departure |  | definer |  |
-| webhook_allowed | r pactaris.automation_rules | definer |  |
-| webhook_allowed_before_destinations | r pactaris.automation_rules | definer |  |
-| webhook_capture |  | definer |  |
-| webhook_claim | instance uuid, token uuid | definer | yes |
-| webhook_command | target uuid, instance uuid, actor uuid, body jsonb, change_consent boolean | definer | yes |
-| webhook_finish | instance uuid, delivery uuid, token uuid, http integer | definer | yes |
-| webhook_hold_fence |  | definer |  |
-| webhook_household_fence |  | definer |  |
-| webhook_manage | target uuid, instance uuid, actor uuid, command_action text, body jsonb, prepared jsonb, command_hash text | definer | yes |
-| webhook_member_fence |  | definer |  |
-| webhook_rule_valid | target uuid, rule_owner uuid, f jsonb | definer |  |
-| webhook_source_fence |  | definer |  |
-| webhook_sync | instance uuid, configured jsonb | definer | yes |
-| workspace_change_bump | target uuid, member uuid, kind text | definer |  |
-| workspace_change_check | target uuid, instance uuid, actor uuid, member uuid, cursor uuid | definer | yes |
-| workspace_change_cleanup |  | definer |  |
-| workspace_change_delivery_event |  | definer |  |
-| workspace_change_event |  | definer |  |
-| workspace_change_habit | target uuid, habit uuid | definer |  |
-| workspace_change_more |  | definer |  |
-| workspace_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
-| workspace_has_unread | target uuid, instance uuid, actor uuid, member uuid | definer | yes |
-| workspace_points | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes |
+Many functions were redefined in several migrations. *Current body* links the migration whose text is the one PostgreSQL runs now; older copies are history. *Wraps* lists the earlier layers it calls, so a chain can be followed down to the base implementation. Change a function by wrapping or replacing the current body, never an older copy.
+
+| Function | Arguments | Security | Runtime | Current body | Wraps |
+|---|---|---|---|---|---|
+| account_erase_content | target uuid, account uuid | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) | `account_erase_content_before_automation` |
+| account_erase_content_before_automation | target uuid, account uuid | definer |  | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) | `account_erase_content_before_sessions` |
+| account_erase_content_before_sessions | target uuid, account uuid | definer |  | [0034_account_erasure](../../migrations/instance/0034_account_erasure.sql) |  |
+| account_erasure | instance uuid, account uuid, mode text | definer | yes | [0034_account_erasure](../../migrations/instance/0034_account_erasure.sql) |  |
+| account_erasure_blocked | instance uuid, account uuid | definer |  | [0034_account_erasure](../../migrations/instance/0034_account_erasure.sql) |  |
+| account_export_page | instance uuid, account uuid, section text, after text, max_rows integer | definer | yes | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) | `account_export_page_before_integrations` |
+| account_export_page_before_automation | instance uuid, account uuid, section text, after text, max_rows integer | definer |  | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) | `account_export_page_before_sessions` |
+| account_export_page_before_integrations | instance uuid, account uuid, section text, after text, max_rows integer | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) | `account_export_page_before_automation` |
+| account_export_page_before_sessions | instance uuid, account uuid, section text, after text, max_rows integer | definer |  | [0035_account_export](../../migrations/instance/0035_account_export.sql) |  |
+| active_household | target uuid | invoker | yes | [0001_households](../../migrations/instance/0001_households.sql) |  |
+| activity_guard | target uuid, instance uuid, actor uuid, member_id uuid, agreement uuid, expected_version bigint, activity text, expected_epoch bigint | definer | yes | [0038_assigned_habits](../../migrations/instance/0038_assigned_habits.sql) |  |
+| apply_task_inbox_preferences |  | definer |  | [0018_task_inbox_preferences](../../migrations/instance/0018_task_inbox_preferences.sql) |  |
+| assignment_policy_current | target uuid, policy uuid, revision bigint | definer |  | [0014_standing_assignment](../../migrations/instance/0014_standing_assignment.sql) |  |
+| assignment_policy_departure |  | definer |  | [0014_standing_assignment](../../migrations/instance/0014_standing_assignment.sql) |  |
+| authority_area | target uuid, holder uuid, subject uuid, area text | definer |  | [0044_primary_dom_rights](../../migrations/instance/0044_primary_dom_rights.sql) |  |
+| authority_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0088_relationship_pause_wins](../../migrations/instance/0088_relationship_pause_wins.sql) | `authority_command_before_holds` |
+| authority_command_before_holds | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  | [0044_primary_dom_rights](../../migrations/instance/0044_primary_dom_rights.sql) |  |
+| authority_departure |  | definer |  | [0037_household_authority](../../migrations/instance/0037_household_authority.sql) |  |
+| authority_erasure |  | definer |  | [0037_household_authority](../../migrations/instance/0037_household_authority.sql) |  |
+| authority_export_page | instance uuid, account uuid, after text, max_rows integer | definer | yes | [0061_workspace_changes](../../migrations/instance/0061_workspace_changes.sql) |  |
+| authority_habit_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0067_habit_extra_points](../../migrations/instance/0067_habit_extra_points.sql) |  |
+| authority_held | target uuid, holder uuid, subject uuid | definer |  | [0088_relationship_pause_wins](../../migrations/instance/0088_relationship_pause_wins.sql) |  |
+| authority_points | target uuid, member uuid | definer |  | [0085_negative_points](../../migrations/instance/0085_negative_points.sql) |  |
+| authority_points_set | target uuid, instance uuid, actor uuid, operation uuid, payload jsonb, fingerprint text | definer | yes | [0085_negative_points](../../migrations/instance/0085_negative_points.sql) |  |
+| authority_progress_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0041_progress_board](../../migrations/instance/0041_progress_board.sql) |  |
+| authority_punish | target uuid, holder uuid, subject uuid, operation uuid, title text, description text, exchange uuid | definer |  | [0038_assigned_habits](../../migrations/instance/0038_assigned_habits.sql) |  |
+| authority_sync | target uuid | definer |  | [0041_progress_board](../../migrations/instance/0041_progress_board.sql) |  |
+| automation_apply | r pactaris.automation_rules, e pactaris.automation_events | definer |  | [0088_relationship_pause_wins](../../migrations/instance/0088_relationship_pause_wins.sql) | `automation_apply_before_holds` |
+| automation_apply_before_conditions | r pactaris.automation_rules, e pactaris.automation_events | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| automation_apply_before_holds | r pactaris.automation_rules, e pactaris.automation_events | definer |  | [0081_automation_catalog](../../migrations/instance/0081_automation_catalog.sql) | `automation_apply_before_conditions` |
+| automation_attach | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| automation_catalog_fields | target uuid, owner_id uuid, f jsonb | definer |  | [0081_automation_catalog](../../migrations/instance/0081_automation_catalog.sql) |  |
+| automation_check | target uuid, m pactaris.memberships, f jsonb | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| automation_item_habit_fence |  | definer |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| automation_item_hold_fence |  | definer |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| automation_item_household_fence |  | definer |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| automation_item_safety_fence |  | definer |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| automation_json | r pactaris.automation_rules, viewer uuid | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) | `automation_json_before_conditions` |
+| automation_json_before_conditions | r pactaris.automation_rules, viewer uuid | definer |  | [0078_attached_automations](../../migrations/instance/0078_attached_automations.sql) |  |
+| automation_list | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_matches | r pactaris.automation_rules, e pactaris.automation_events | invoker | yes | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_member | target uuid, instance uuid, actor uuid, body jsonb | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_notice_owner_only |  | definer |  | [0089_reward_notice](../../migrations/instance/0089_reward_notice.sql) |  |
+| automation_on_exchange |  | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_on_habit_result |  | definer |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| automation_on_partner_task |  | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_on_progress |  | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_on_task |  | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_preview | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_record | target uuid, event_kind text, subject uuid, resource uuid, parent uuid, dedupe_key text | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_resource_title | target uuid, trigger text, resource uuid | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_save | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) | `automation_save_before_catalog` |
+| automation_save_before_catalog | target uuid, instance uuid, actor uuid, body jsonb | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) | `automation_save_before_conditions` |
+| automation_save_before_conditions | target uuid, instance uuid, actor uuid, body jsonb | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| automation_scan_late | instance uuid | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| automation_state | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0078_attached_automations](../../migrations/instance/0078_attached_automations.sql) |  |
+| automation_within_plan | target uuid, rule uuid | definer |  | [0078_attached_automations](../../migrations/instance/0078_attached_automations.sql) |  |
+| available_reward_points | target uuid, instance uuid, actor uuid, member uuid | definer |  | [0037_household_authority](../../migrations/instance/0037_household_authority.sql) |  |
+| calendar_is_hidden | target uuid, a uuid, b uuid | definer |  | [0069_calendar_privacy](../../migrations/instance/0069_calendar_privacy.sql) |  |
+| calendar_mark | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) |  |
+| cancel_departed_redemptions |  | definer |  | [0030_scheduled_records_export](../../migrations/instance/0030_scheduled_records_export.sql) |  |
+| catalog_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0012_reward_catalog](../../migrations/instance/0012_reward_catalog.sql) |  |
+| catalog_departure |  | definer |  | [0012_reward_catalog](../../migrations/instance/0012_reward_catalog.sql) |  |
+| combined_task_capacity |  | definer |  | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) |  |
+| command_executor |  | invoker | yes | [0002_commands](../../migrations/instance/0002_commands.sql) |  |
+| consent_command | target uuid, instance uuid, actor uuid, operation uuid, command text, body jsonb, fingerprint text | definer | yes | [0008_consent_safety](../../migrations/instance/0008_consent_safety.sql) |  |
+| create_household_command | target uuid, instance uuid, actor uuid, operation uuid, name text, fingerprint text | definer | yes | [0005_invitations](../../migrations/instance/0005_invitations.sql) |  |
+| discard_draft_attachment |  | definer |  | [0024_draft_attachments](../../migrations/instance/0024_draft_attachments.sql) |  |
+| document_assignment_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0023_document_assignments](../../migrations/instance/0023_document_assignments.sql) |  |
+| document_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0010_library_notes](../../migrations/instance/0010_library_notes.sql) |  |
+| document_departure |  | definer |  | [0010_library_notes](../../migrations/instance/0010_library_notes.sql) |  |
+| document_visible | tenant uuid, resource uuid, viewer uuid | definer |  | [0010_library_notes](../../migrations/instance/0010_library_notes.sql) |  |
+| draft_attachment_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0024_draft_attachments](../../migrations/instance/0024_draft_attachments.sql) |  |
+| entitlements_apply | instance uuid, target uuid, next_version bigint, caps jsonb | definer | yes | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| erase_text | j jsonb | invoker | yes | [0034_account_erasure](../../migrations/instance/0034_account_erasure.sql) |  |
+| exchange_allowed | target uuid, kind text, author uuid, recipient uuid | definer |  | [0038_assigned_habits](../../migrations/instance/0038_assigned_habits.sql) |  |
+| exchange_authority | target uuid, holder uuid, subject uuid | definer |  | [0036_dynamic_exchanges](../../migrations/instance/0036_dynamic_exchanges.sql) |  |
+| exchange_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0037_household_authority](../../migrations/instance/0037_household_authority.sql) |  |
+| exchange_erasure |  | definer |  | [0036_dynamic_exchanges](../../migrations/instance/0036_dynamic_exchanges.sql) |  |
+| exchange_export_page | instance uuid, account uuid, after text, max_rows integer | definer | yes | [0036_dynamic_exchanges](../../migrations/instance/0036_dynamic_exchanges.sql) |  |
+| generate_task_series | target uuid, series uuid, revision bigint, instance uuid | definer |  | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) | `generate_task_series_before_plan_limits` |
+| generate_task_series_before_plan_limits | target uuid, series uuid, revision bigint, instance uuid | definer |  | [0016_task_scheduling](../../migrations/instance/0016_task_scheduling.sql) | `partner_command_before_scheduling` |
+| habit_break_erasure |  | definer |  | [0050_habit_breaks](../../migrations/instance/0050_habit_breaks.sql) |  |
+| habit_break_overlap | breaks jsonb, from_day date, until_day date | invoker |  | [0050_habit_breaks](../../migrations/instance/0050_habit_breaks.sql) |  |
+| habit_category_erasure |  | definer |  | [0052_habit_history](../../migrations/instance/0052_habit_history.sql) |  |
+| habit_delegation_safety_fence |  | definer |  | [0050_habit_breaks](../../migrations/instance/0050_habit_breaks.sql) |  |
+| habit_departure |  | definer |  | [0038_assigned_habits](../../migrations/instance/0038_assigned_habits.sql) |  |
+| habit_household_safety_fence |  | definer |  | [0050_habit_breaks](../../migrations/instance/0050_habit_breaks.sql) |  |
+| habit_link_safety_fence |  | definer |  | [0053_habit_authority_fence](../../migrations/instance/0053_habit_authority_fence.sql) |  |
+| habit_member_safety_fence |  | definer |  | [0050_habit_breaks](../../migrations/instance/0050_habit_breaks.sql) |  |
+| habit_period_start | period text, zone text, at timestamp with time zone | invoker | yes | [0038_assigned_habits](../../migrations/instance/0038_assigned_habits.sql) |  |
+| habit_period_total | target uuid, habit uuid, period text, zone text, start_day date | definer |  | [0038_assigned_habits](../../migrations/instance/0038_assigned_habits.sql) |  |
+| habit_rank_safety_fence |  | definer |  | [0053_habit_authority_fence](../../migrations/instance/0053_habit_authority_fence.sql) |  |
+| habit_relationship_safety_fence |  | definer |  | [0050_habit_breaks](../../migrations/instance/0050_habit_breaks.sql) |  |
+| habit_streaks | target uuid, habit uuid | definer | yes | [0043_habit_streaks](../../migrations/instance/0043_habit_streaks.sql) |  |
+| habit_trend | target uuid, instance uuid, actor uuid, member uuid, routine uuid, revision_id bigint, anchor date | definer | yes | [0020_private_habit_trend](../../migrations/instance/0020_private_habit_trend.sql) |  |
+| household_closed_at |  | invoker | yes | [0047_household_purge](../../migrations/instance/0047_household_purge.sql) |  |
+| household_lifecycle | instance uuid, grace_days integer | definer | yes | [0047_household_purge](../../migrations/instance/0047_household_purge.sql) |  |
+| household_receipt_command | target uuid, instance uuid, actor uuid, operation uuid | definer | yes | [0004_membership_fencing](../../migrations/instance/0004_membership_fencing.sql) |  |
+| integration_hold_fence |  | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| integration_limit_fence |  | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| integration_owner_fence |  | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| integration_relationship | target uuid, relationship uuid, owner_member uuid, subject_member uuid | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| integration_relationship_fence |  | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| integration_rule_scope |  | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| invitation_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0005_invitations](../../migrations/instance/0005_invitations.sql) |  |
+| item_condition_units | c jsonb, total integer, goal integer | invoker |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| item_condition_valid | c jsonb | invoker |  | [0080_item_conditions](../../migrations/instance/0080_item_conditions.sql) |  |
+| journal_agreement_decision |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_agreement_version |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_apply | target uuid, entry_kind text, s jsonb | definer |  | [0055_habit_break_journal](../../migrations/instance/0055_habit_break_journal.sql) |  |
+| journal_assignment_policy |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_attachment |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_authority |  | definer |  | [0037_household_authority](../../migrations/instance/0037_household_authority.sql) |  |
+| journal_checkin |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_document |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_exchange |  | definer |  | [0036_dynamic_exchanges](../../migrations/instance/0036_dynamic_exchanges.sql) |  |
+| journal_habit_break |  | definer |  | [0055_habit_break_journal](../../migrations/instance/0055_habit_break_journal.sql) |  |
+| journal_household |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_membership |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_primary |  | definer |  | [0044_primary_dom_rights](../../migrations/instance/0044_primary_dom_rights.sql) |  |
+| journal_record | target uuid, entry_kind text, entry_subject jsonb | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_relationship |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| journal_relationship_hold |  | definer |  | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| leave_household_command | target uuid, instance uuid, actor uuid, operation uuid, fingerprint text | definer | yes | [0004_membership_fencing](../../migrations/instance/0004_membership_fencing.sql) |  |
+| leave_household_command | target uuid, instance uuid, actor uuid, operation uuid, fingerprint text, expected uuid | definer | yes | [0004_membership_fencing](../../migrations/instance/0004_membership_fencing.sql) |  |
+| limits_reader | target uuid, viewer uuid, subject uuid | definer |  | [0087_dom_limits_view](../../migrations/instance/0087_dom_limits_view.sql) |  |
+| limits_sharing | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0087_dom_limits_view](../../migrations/instance/0087_dom_limits_view.sql) |  |
+| limits_view | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0087_dom_limits_view](../../migrations/instance/0087_dom_limits_view.sql) |  |
+| limits_view_json | target uuid, viewer uuid, subject uuid | definer |  | [0087_dom_limits_view](../../migrations/instance/0087_dom_limits_view.sql) |  |
+| maintenance_status |  | definer | yes | [0046_retention](../../migrations/instance/0046_retention.sql) |  |
+| member_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0006_member_administration](../../migrations/instance/0006_member_administration.sql) |  |
+| member_lifecycle_after |  | definer |  | [0006_member_administration](../../migrations/instance/0006_member_administration.sql) |  |
+| member_lifecycle_before |  | invoker | yes | [0006_member_administration](../../migrations/instance/0006_member_administration.sql) |  |
+| membership_history_guard |  | invoker | yes | [0004_membership_fencing](../../migrations/instance/0004_membership_fencing.sql) |  |
+| notice | target uuid, recipient uuid, actor uuid, notice_kind text, resource uuid | definer |  | [0058_notice_people](../../migrations/instance/0058_notice_people.sql) |  |
+| notice_cleanup |  | definer |  | [0039_member_notices](../../migrations/instance/0039_member_notices.sql) |  |
+| notice_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0089_reward_notice](../../migrations/instance/0089_reward_notice.sql) |  |
+| notice_erasure |  | definer |  | [0039_member_notices](../../migrations/instance/0039_member_notices.sql) |  |
+| notice_events |  | definer |  | [0039_member_notices](../../migrations/instance/0039_member_notices.sql) |  |
+| notice_kinds |  | invoker | yes | [0089_reward_notice](../../migrations/instance/0089_reward_notice.sql) |  |
+| notice_people_departure |  | definer |  | [0058_notice_people](../../migrations/instance/0058_notice_people.sql) |  |
+| notice_push_visible | target uuid, recipient uuid, notice_kind text, resource uuid | definer |  | [0076_finishing_touches](../../migrations/instance/0076_finishing_touches.sql) |  |
+| notice_visible | target uuid, recipient uuid, notice_kind text, resource uuid | definer |  | [0089_reward_notice](../../migrations/instance/0089_reward_notice.sql) | `notice_visible_before_rewards` |
+| notice_visible_before_rewards | target uuid, recipient uuid, notice_kind text, resource uuid | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| partner_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0066_inbox_task_titles](../../migrations/instance/0066_inbox_task_titles.sql) | `partner_command_before_inbox_titles` |
+| partner_command_before_approvals | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  | [0026_household_points](../../migrations/instance/0026_household_points.sql) | `partner_command_before_point_settings` |
+| partner_command_before_effects | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  | [0016_task_scheduling](../../migrations/instance/0016_task_scheduling.sql) | `partner_command_before_scheduling` |
+| partner_command_before_inbox_titles | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  | [0048_required_task_proof](../../migrations/instance/0048_required_task_proof.sql) | `partner_command_before_approvals` |
+| partner_command_before_point_settings | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  | [0017_task_rewards_inbox](../../migrations/instance/0017_task_rewards_inbox.sql) | `partner_command_before_effects` |
+| partner_command_before_scheduling | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer |  | [0016_task_scheduling](../../migrations/instance/0016_task_scheduling.sql) |  |
+| partner_departure |  | definer |  | [0013_participant_tasks](../../migrations/instance/0013_participant_tasks.sql) |  |
+| partner_snapshot | target uuid, agreement uuid, revision bigint | definer |  | [0013_participant_tasks](../../migrations/instance/0013_participant_tasks.sql) |  |
+| personal_export | target uuid, instance uuid, actor uuid, member uuid | definer | yes | [0030_scheduled_records_export](../../migrations/instance/0030_scheduled_records_export.sql) |  |
+| personal_series_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0027_personal_task_series](../../migrations/instance/0027_personal_task_series.sql) |  |
+| personal_series_departure |  | definer |  | [0027_personal_task_series](../../migrations/instance/0027_personal_task_series.sql) |  |
+| plan_catalog_capacity |  | definer |  | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) |  |
+| plan_freezable | target uuid | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_frozen_guard |  | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_frozen_list | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_horizon_check |  | definer |  | [0072_plan_horizon](../../migrations/instance/0072_plan_horizon.sql) |  |
+| plan_horizon_date | target uuid | definer |  | [0072_plan_horizon](../../migrations/instance/0072_plan_horizon.sql) |  |
+| plan_horizon_until | target uuid | definer |  | [0072_plan_horizon](../../migrations/instance/0072_plan_horizon.sql) |  |
+| plan_item_capacity |  | definer |  | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) |  |
+| plan_kind_key | kind text | invoker | yes | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_limit | target uuid, key text | definer |  | [0078_attached_automations](../../migrations/instance/0078_attached_automations.sql) |  |
+| plan_personal_series_since |  | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_rebalance | target uuid | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_room_changed |  | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_set_frozen | target uuid, item_kind text, target_item uuid, to_freeze boolean | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_shop_capacity |  | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_swap | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| plan_usage | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) |  |
+| plan_used | target uuid, key text, person uuid | definer |  | [0073_plan_freeze](../../migrations/instance/0073_plan_freeze.sql) |  |
+| planner_move | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0076_finishing_touches](../../migrations/instance/0076_finishing_touches.sql) |  |
+| planner_read | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0076_finishing_touches](../../migrations/instance/0076_finishing_touches.sql) |  |
+| play_session_access | target uuid, session uuid, member uuid | definer |  | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) |  |
+| play_session_delete | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) |  |
+| play_session_member | target uuid, instance uuid, actor uuid, body jsonb | definer |  | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| play_session_note | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) |  |
+| play_session_read | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) |  |
+| play_session_reschedule |  | invoker |  | [0076_finishing_touches](../../migrations/instance/0076_finishing_touches.sql) |  |
+| play_session_save | target uuid, instance uuid, actor uuid, body jsonb | definer | yes | [0075_play_sessions](../../migrations/instance/0075_play_sessions.sql) |  |
+| prepare_task_catalog_reward | target uuid, instance uuid, actor uuid, operation uuid, member uuid, item uuid, version_id bigint | definer | yes | [0029_reward_redemption](../../migrations/instance/0029_reward_redemption.sql) |  |
+| proof_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0045_task_approvals](../../migrations/instance/0045_task_approvals.sql) |  |
+| proof_departure |  | definer |  | [0045_task_approvals](../../migrations/instance/0045_task_approvals.sql) |  |
+| proof_files_expected | target uuid, ids uuid[] | definer | yes | [0046_retention](../../migrations/instance/0046_retention.sql) |  |
+| proof_mark_purged | target uuid, proof uuid | definer | yes | [0044_task_proofs](../../migrations/instance/0044_task_proofs.sql) |  |
+| proof_sweep | instance uuid | definer | yes | [0044_task_proofs](../../migrations/instance/0044_task_proofs.sql) |  |
+| purge_candidates | instance uuid, grace_days integer, dry boolean | definer | yes | [0047_household_purge](../../migrations/instance/0047_household_purge.sql) |  |
+| purge_household | target uuid, grace_days integer | definer | yes | [0047_household_purge](../../migrations/instance/0047_household_purge.sql) |  |
+| queue_task_reminder |  | definer |  | [0028_task_notifications](../../migrations/instance/0028_task_notifications.sql) |  |
+| ranks_above | target uuid, holder uuid, subject uuid | definer |  | [0044_primary_dom_rights](../../migrations/instance/0044_primary_dom_rights.sql) |  |
+| record_maintenance | run uuid, task text, trigger text, dry boolean, ok boolean, details jsonb | definer | yes | [0046_retention](../../migrations/instance/0046_retention.sql) |  |
+| record_task_effects |  | definer |  | [0017_task_rewards_inbox](../../migrations/instance/0017_task_rewards_inbox.sql) |  |
+| relationship_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0041_progress_board](../../migrations/instance/0041_progress_board.sql) |  |
+| relationship_departure |  | definer |  | [0007_relationships](../../migrations/instance/0007_relationships.sql) |  |
+| restore_fenced |  | definer | yes | [0033_restore_fence](../../migrations/instance/0033_restore_fence.sql) |  |
+| revocation_journal_ack | instance uuid, entry_ids uuid[] | definer | yes | [0032_revocation_journal](../../migrations/instance/0032_revocation_journal.sql) |  |
+| revocation_journal_pending | instance uuid, max_entries integer | definer | yes | [0033_restore_fence](../../migrations/instance/0033_restore_fence.sql) |  |
+| revocation_journal_replay | instance uuid, entries jsonb, final boolean | definer | yes | [0033_restore_fence](../../migrations/instance/0033_restore_fence.sql) |  |
+| reward_balance | target uuid, instance uuid, actor uuid, member uuid | definer | yes | [0085_negative_points](../../migrations/instance/0085_negative_points.sql) |  |
+| reward_granted_notice |  | definer |  | [0089_reward_notice](../../migrations/instance/0089_reward_notice.sql) |  |
+| reward_redemption_base | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer |  | [0029_reward_redemption](../../migrations/instance/0029_reward_redemption.sql) |  |
+| reward_redemption_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0031_habit_reward_claims](../../migrations/instance/0031_habit_reward_claims.sql) |  |
+| routine_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0051_personal_habit_weekdays](../../migrations/instance/0051_personal_habit_weekdays.sql) |  |
+| routine_departure |  | definer |  | [0011_routines](../../migrations/instance/0011_routines.sql) |  |
+| routine_period | fields jsonb, day date | invoker |  | [0011_routines](../../migrations/instance/0011_routines.sql) |  |
+| run_authority_habits | instance uuid | definer | yes | [0067_habit_extra_points](../../migrations/instance/0067_habit_extra_points.sql) |  |
+| run_automation | instance uuid | definer | yes | [0077_automation](../../migrations/instance/0077_automation.sql) |  |
+| run_personal_scheduler | instance uuid | definer | yes | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) | `run_personal_scheduler_before_plan_limits` |
+| run_personal_scheduler_before_plan_limits | instance uuid | definer |  | [0027_personal_task_series](../../migrations/instance/0027_personal_task_series.sql) |  |
+| run_retention | instance uuid, run uuid, trigger text, dry boolean, receipt_days integer, notice_days integer | definer | yes | [0046_retention](../../migrations/instance/0046_retention.sql) |  |
+| run_session_reminders | instance uuid | definer | yes | [0076_finishing_touches](../../migrations/instance/0076_finishing_touches.sql) |  |
+| run_task_reminders | instance uuid | definer | yes | [0028_task_notifications](../../migrations/instance/0028_task_notifications.sql) |  |
+| run_task_scheduler | instance uuid | definer | yes | [0016_task_scheduling](../../migrations/instance/0016_task_scheduling.sql) |  |
+| series_departure |  | definer |  | [0016_task_scheduling](../../migrations/instance/0016_task_scheduling.sql) |  |
+| shared_checkin_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0025_shared_checkins](../../migrations/instance/0025_shared_checkins.sql) |  |
+| shop_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb, fingerprint text | definer | yes | [0042_reward_shop](../../migrations/instance/0042_reward_shop.sql) |  |
+| shop_week_start | target uuid | definer |  | [0042_reward_shop](../../migrations/instance/0042_reward_shop.sql) |  |
+| task_approval_state | target uuid, task uuid | definer |  | [0045_task_approvals](../../migrations/instance/0045_task_approvals.sql) |  |
+| task_default_capacity |  | invoker | yes | [0071_plan_limits](../../migrations/instance/0071_plan_limits.sql) |  |
+| task_delivery_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb | definer | yes | [0065_notice_push_pause](../../migrations/instance/0065_notice_push_pause.sql) |  |
+| task_departure |  | definer |  | [0009_workspace_tasks](../../migrations/instance/0009_workspace_tasks.sql) |  |
+| task_inbox_preference_command | target uuid, instance uuid, actor uuid, operation uuid, action text, payload jsonb | definer | yes | [0018_task_inbox_preferences](../../migrations/instance/0018_task_inbox_preferences.sql) |  |
+| task_inbox_sender_preference |  | definer |  | [0058_notice_people](../../migrations/instance/0058_notice_people.sql) |  |
+| task_occurrence_at | rule jsonb, day date | invoker |  | [0016_task_scheduling](../../migrations/instance/0016_task_scheduling.sql) |  |
+| task_proof_state | target uuid, task uuid, member uuid | definer |  | [0045_task_approvals](../../migrations/instance/0045_task_approvals.sql) |  |
+| transfer_departure |  | definer |  | [0044_primary_dom_rights](../../migrations/instance/0044_primary_dom_rights.sql) |  |
+| webhook_allowed | r pactaris.automation_rules | definer |  | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) | `webhook_allowed_before_destinations` |
+| webhook_allowed_before_destinations | r pactaris.automation_rules | definer |  | [0086_webhook_owner_notifications](../../migrations/instance/0086_webhook_owner_notifications.sql) |  |
+| webhook_capture |  | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_claim | instance uuid, token uuid | definer | yes | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| webhook_command | target uuid, instance uuid, actor uuid, body jsonb, change_consent boolean | definer | yes | [0086_webhook_owner_notifications](../../migrations/instance/0086_webhook_owner_notifications.sql) |  |
+| webhook_finish | instance uuid, delivery uuid, token uuid, http integer | definer | yes | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_hold_fence |  | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_household_fence |  | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_manage | target uuid, instance uuid, actor uuid, command_action text, body jsonb, prepared jsonb, command_hash text | definer | yes | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| webhook_member_fence |  | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_rule_valid | target uuid, rule_owner uuid, f jsonb | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_source_fence |  | definer |  | [0082_automation_webhooks](../../migrations/instance/0082_automation_webhooks.sql) |  |
+| webhook_sync | instance uuid, configured jsonb | definer | yes | [0083_integration_destinations](../../migrations/instance/0083_integration_destinations.sql) |  |
+| workspace_change_bump | target uuid, member uuid, kind text | definer |  | [0061_workspace_changes](../../migrations/instance/0061_workspace_changes.sql) |  |
+| workspace_change_check | target uuid, instance uuid, actor uuid, member uuid, cursor uuid | definer | yes | [0063_workspace_change_scopes](../../migrations/instance/0063_workspace_change_scopes.sql) |  |
+| workspace_change_cleanup |  | definer |  | [0061_workspace_changes](../../migrations/instance/0061_workspace_changes.sql) |  |
+| workspace_change_delivery_event |  | definer |  | [0064_workspace_change_delivery](../../migrations/instance/0064_workspace_change_delivery.sql) |  |
+| workspace_change_event |  | definer |  | [0061_workspace_changes](../../migrations/instance/0061_workspace_changes.sql) |  |
+| workspace_change_habit | target uuid, habit uuid | definer |  | [0063_workspace_change_scopes](../../migrations/instance/0063_workspace_change_scopes.sql) |  |
+| workspace_change_more |  | definer |  | [0063_workspace_change_scopes](../../migrations/instance/0063_workspace_change_scopes.sql) |  |
+| workspace_command | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0009_workspace_tasks](../../migrations/instance/0009_workspace_tasks.sql) |  |
+| workspace_has_unread | target uuid, instance uuid, actor uuid, member uuid | definer | yes | [0019_workspace_unread_inbox](../../migrations/instance/0019_workspace_unread_inbox.sql) |  |
+| workspace_points | target uuid, instance uuid, actor uuid, operation uuid, action text, body jsonb, fingerprint text | definer | yes | [0026_household_points](../../migrations/instance/0026_household_points.sql) |  |
 
