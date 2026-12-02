@@ -1,0 +1,16 @@
+# Generated, hashed or data files keep their exact bytes.
+node_modules/
+dist/
+coverage/
+migrations/
+deploy/
+docs/
+locales/
+packages/i18n/catalogs.generated.json
+*.md
+*.json
+*.sql
+*.yaml
+*.yml
+*.html
+*.css
