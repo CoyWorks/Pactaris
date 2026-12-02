@@ -1967,5 +1967,6 @@
   "domLimits.sharingTitle": "What my Doms can read",
   "domLimits.readers": "Can read the fields you leave on: {names}.",
   "domLimits.noReaders": "No one can read your limits right now. A Dom you link with will see the fields you leave on.",
-  "domLimits.blocked": "Blocked activities"
+  "domLimits.blocked": "Blocked activities",
+  "notices.reward": "You received a reward"
 }

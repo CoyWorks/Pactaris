@@ -62,3 +62,9 @@ The visible, online workspace checks the active household with a bounded, opaque
 Migration 0061 adds the scoped cursor and token functions, trigger-based invalidation and a runtime function grant, and redeclares `authority_export_page` from 0058 for export. Migration 0062 adds cascading cursor cleanup, and 0063 extends the invalidation scopes to the other active-household views. Views retain independent refresh as a fallback.
 
 Migration 0064 covers additional assignment, acknowledgement, consent, terminology, shop and notification-preference changes. Visible views use the scoped check and retain a five-minute fallback refresh. The feed covers the active household on its home instance; other households are not queried for their content.
+
+## Notice kinds
+
+The kinds live in one place, `pactaris.notice_kinds()` (migration `0089_reward_notice`). The kind check on `member_notices` and the mute settings use it, so a new kind is one line there plus its visibility rule and the TypeScript lists (`noticeKinds`, `notices.tsx`, `notification-settings.tsx`).
+
+`reward`: a reward an automation rule granted you, from the Dom who set the rule. It is visible while the offer is open or granted. Mute it with points and habits.
