@@ -93,3 +93,7 @@ The real PostgreSQL/private-HTTPS/browser-API regression scenario exercises list
 ## Change, 2 December 2026
 
 Sharing approvals were removed (Instance migration `0086_webhook_owner_notifications`): `webhookConsent` is no longer an action, earlier approval rows were deleted, and the listing shows only your own destinations plus the delivery history you are part of.
+
+## Delivery worker
+
+Webhooks are delivered by their own loop in the Instance worker, next to the regular tick (code review finding 3). A pass sends in up to four parallel lanes, stops claiming after 20 seconds or 40 deliveries, and claims one delivery at a time. A slow or unreachable endpoint holds one lane for at most one request (5 s DNS + 5 s HTTP) and never delays reminders, automation or the scheduler. The restore fence applies as for the tick. A failed pass logs `webhook.deferred` and tries again on the next interval.

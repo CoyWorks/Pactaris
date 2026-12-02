@@ -36,8 +36,7 @@ async function tick() {
     if(sessions.rowCount){for(let n=0;n<16&&!stopped;n++){const result=await db.pool.query('SELECT pactaris.run_session_reminders($1) AS processed',[config.instanceId]);if(!result.rows[0].processed)break;}}
     const automation=await db.pool.query("SELECT 1 FROM pactaris_meta.migrations WHERE component='instance' AND id='0077_automation'");
     if(automation.rowCount){for(let n=0;n<16&&!stopped;n++){const result=await db.pool.query('SELECT pactaris.run_automation($1) AS processed',[config.instanceId]);if(!result.rows[0].processed)break;}}
-    const hooks=await db.pool.query("SELECT 1 FROM pactaris_meta.migrations WHERE component='instance' AND id='0082_automation_webhooks'");
-    if(hooks.rowCount)await deliverWebhooks(db.pool,config);
+    // Webhooks are delivered by their own loop below, so a slow endpoint never delays this tick.
   } } catch { state = 'unavailable'; }
   await mkdir(dirname(config.worker.heartbeatFile), { recursive: true, mode: 0o700 });
   const temp = config.worker.heartbeatFile + '.tmp';
@@ -45,6 +44,28 @@ async function tick() {
   await rename(temp, config.worker.heartbeatFile);
   if (!stopped) setTimeout(() => { void tick().catch(fail); }, config.worker.intervalSeconds * 1000);
 }
+// Webhook delivery runs on its own timer, next to the tick: outbound HTTP to third parties must not
+// delay reminders, automation or the scheduler (code review finding 3). One pass at a time; each pass is
+// bounded in time and count (deliverWebhooks). The same restore fence applies as for the tick.
+let webhooksRunning = false;
+async function webhookPass() {
+  if (stopped || webhooksRunning) return;
+  webhooksRunning = true;
+  try {
+    if (config.delegation) {
+      const hooks = await db.pool.query("SELECT 1 FROM pactaris_meta.migrations WHERE component='instance' AND id='0082_automation_webhooks'");
+      const fence = await db.pool.query("SELECT 1 FROM pactaris_meta.migrations WHERE component='instance' AND id='0033_restore_fence'");
+      const fenced = fence.rowCount ? (await db.pool.query('SELECT pactaris.restore_fenced() AS fenced')).rows[0].fenced !== false : false;
+      if (hooks.rowCount && !fenced) await deliverWebhooks(db.pool, config);
+    }
+  } catch {
+    process.stderr.write(JSON.stringify({ code: 'webhook.deferred' }) + '\n');
+  } finally {
+    webhooksRunning = false;
+    if (!stopped) setTimeout(() => { void webhookPass(); }, config.worker.intervalSeconds * 1000);
+  }
+}
 function fail() { process.stderr.write(JSON.stringify({ code: 'worker.failed' }) + '\n'); process.exit(1); }
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopped = true; void db.close().then(() => process.exit(0)); });
 void tick().catch(fail);
+void webhookPass();
