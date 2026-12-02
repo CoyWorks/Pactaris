@@ -58,7 +58,7 @@ Pactaris processes data about sexual practices and intimate relationships. Treat
 | Access / portability | Self-service personal export ([PERSONAL_EXPORT.md](PERSONAL_EXPORT.md)) |
 | Erasure | Self-service account deletion ([ACCOUNT_DELETION.md](ACCOUNT_DELETION.md)); Identity accounts are removed separately in Authentik |
 | Rectification | Self-service editing in the app |
-| Request from a suspended person, or about data the person cannot reach | Through the support contact; verify the requester through their signed-in account or Identity, never by email alone; act within the legal deadline |
+| Request from a suspended person, or about data the person cannot reach | Through the support contact; verify the requester through Identity or another approved process, never by email alone; do not silently restore access. A suspended owner cannot delete a shared dynamic; preserve other members and their access when resolving the request. Review response deadlines as part of #32. |
 | Request about another person | Refuse; Pactaris never discloses one person's data to another outside the product's sharing rules |
 
 *Decision:* publish one support contact and name who handles requests.

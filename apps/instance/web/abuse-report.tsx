@@ -25,11 +25,11 @@ export function ReportPanel({csrfToken,language,households=[],initialCategory='b
     }catch{setMessage('errors.unavailable');}finally{setBusy(false);}
   }
   return <><p>{t('account.reportExplanation')}</p>
-    <label>{t('account.reportCategory')}<select value={category} onChange={event=>setCategory(event.target.value)}>
+    <label>{t('account.reportCategory')}<select value={category} disabled={busy} onChange={event=>setCategory(event.target.value)}>
       {categories.map(([value,key])=><option key={value} value={value}>{t(key)}</option>)}</select></label>
-    {households.length>0&&<label>{t('account.reportHousehold')}<select value={household} onChange={event=>setHousehold(event.target.value)}>
+    {households.length>0&&<label>{t('account.reportHousehold')}<select value={household} disabled={busy} onChange={event=>setHousehold(event.target.value)}>
       <option value="">{t('account.reportNoHousehold')}</option>{households.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>}
-    <label>{t('account.reportDetails')}<textarea value={details} maxLength={1000} onChange={event=>setDetails(event.target.value)}/></label>
+    <label>{t('account.reportDetails')}<textarea value={details} disabled={busy} maxLength={1000} onChange={event=>setDetails(event.target.value)}/></label>
     <button type="button" disabled={busy||!details.trim()} onClick={()=>void send()}>{t('account.reportSend')}</button>
     {message&&<p role={message==='account.reportReceived'?'status':'alert'}>{t(message)}</p>}
   </>;

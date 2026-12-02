@@ -20,8 +20,15 @@ Every close, reopen, note, suspension, restoration and settings change is record
 ## Policy notes and limits
 
 - There is no impersonation, content browser or exceptional-access tool. Any future exceptional access needs a separate scoped, time-limited and audited design.
-- A suspended person cannot sign in, so they cannot use self-service export or deletion during the suspension. Handle such requests through the support route in [the incident and request procedure](PRIVACY_OPERATIONS.md) and restore access or act on their behalf where appropriate.
+- **Owner decision, 2 December 2026:** a suspended person cannot sign in or use self-service export or deletion while suspended. Handle requests through support after identity verification, as described in [the incident and request procedure](PRIVACY_OPERATIONS.md). A suspended owner must not be able to delete a shared dynamic; support must preserve other members and the dynamic when resolving an owner’s request. Do not silently restore access as part of a request.
 - Recipients can already decline invitations and owners/admins can revoke them. Blocking a specific person across dynamics is not implemented.
 - Operators record who reviewed a report and how evidence is shared in their support process; the application does not send report content anywhere.
 
 A report can name one of the reporter's dynamics; the form offers them. Operators see that ID, and from **Households** open the dynamic's plan to add extra member places.
+
+## Blocking design
+
+The owner has requested blocking across invitations and existing interactions,
+including hiding shared tasks and access between the two people. This is not yet
+implemented. The cross-instance, privacy and safety requirements are documented in
+[BLOCKING_DESIGN.md](BLOCKING_DESIGN.md); unblock behaviour remains to be decided.

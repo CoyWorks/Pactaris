@@ -578,6 +578,13 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
   assert.equal((await gatewayDb.owner.query('SELECT count(*)::int n FROM pactaris.account_export_events WHERE account_id=$1 AND complete',[doomed.id])).rows[0].n,1);
   assert.deepEqual(await deletions.request(doomed.id,randomUUID()),{status:'blocked',blockedHouseholds:[doomedHousehold]});
   assert.equal((await gatewayDb.pool.query('SELECT status FROM pactaris.accounts WHERE id=$1',[doomed.id])).rows[0].status,'active');
+  // A suspended sole owner cannot sign in or use an account-deletion request to remove a shared dynamic.
+  await gatewayDb.owner.query("UPDATE pactaris.accounts SET status='suspended' WHERE id=$1",[doomed.id]);
+  assert.equal(await store.session('doomed-export',60),undefined);
+  assert.deepEqual(await deletions.request(doomed.id,randomUUID()),{status:'blocked',blockedHouseholds:[doomedHousehold]});
+  assert.equal((await gatewayDb.owner.query('SELECT count(*)::int n FROM pactaris.account_deletions WHERE account_id=$1',[doomed.id])).rows[0].n,0);
+  assert.equal((await a.owner.query('SELECT status FROM pactaris.households WHERE id=$1',[doomedHousehold])).rows[0].status,'active');
+  await gatewayDb.owner.query("UPDATE pactaris.accounts SET status='active' WHERE id=$1",[doomed.id]);
   await a.owner.query("UPDATE pactaris.memberships SET technical_role='owner' WHERE household_id=$1 AND id=$2",[doomedHousehold,partnerMembership]);
   await store.createSession('doomed-session',doomed,'csrf',60,120);
   const deletionOperation=randomUUID();
