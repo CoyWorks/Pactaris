@@ -270,7 +270,7 @@ export class PrivateWorkspaceClient{
   const {WorkspaceError,validPointsSettings,workspaceInput}=await import('../auth/workspace.js');
   try{
    if(!uuid(input.operationId))throw new WorkspaceError('invalid');const body=JSON.stringify(input);if(Buffer.byteLength(body)>4096)throw new WorkspaceError('invalid');
-   const token=await this.signer.signCommand(accountId,placement.householdId,placement.instanceId,action,input.operationId,body),response=await privateResponse(placement,commandPath(placement.householdId,action),token,body,action==='automationList'||['webhookList','webhookConsent','webhookSave','webhookState','webhookTest'].includes(action)?262144:action==='sessionRead'?65536:16384);
+   const token=await this.signer.signCommand(accountId,placement.householdId,placement.instanceId,action,input.operationId,body),response=await privateResponse(placement,commandPath(placement.householdId,action),token,body,action==='automationList'||['webhookList','webhookSave','webhookState','webhookTest'].includes(action)?262144:action==='sessionRead'?65536:16384);
    if(response.status===403||response.status===404)throw new WorkspaceError('denied');if(response.status===400)throw new WorkspaceError('invalid');
    if(response.status===409){const code=(response.data as {code?:string})?.code;throw new WorkspaceError(code==='workspace_capacity'?'capacity':code==='workspace_paused'?'paused':code==='workspace_horizon'?'horizon':'conflict');}
    const r=response.data as import('../auth/workspace.js').WorkspaceResult;
@@ -309,7 +309,7 @@ export class PrivateWorkspaceClient{
    }
    if(['sessionSave','sessionNote','sessionDelete'].includes(action)){if(!uuid(r.sessionId))throw Error('routing.response');return {...out,sessionId:r.sessionId};}
    if(action==='automationSave'||action==='automationState'){if(!uuid(r.ruleId))throw Error('routing.response');return {...out,ruleId:r.ruleId};}
-   if(action==='webhookList'||action==='webhookConsent'||action==='webhookSave'||action==='webhookState'||action==='webhookTest'){const {webhookListing}=await import('../auth/webhooks.js');return {...out,webhooks:webhookListing(r.webhooks)};}
+   if(action==='webhookList'||action==='webhookSave'||action==='webhookState'||action==='webhookTest'){const {webhookListing}=await import('../auth/webhooks.js');return {...out,webhooks:webhookListing(r.webhooks)};}
    if(action==='automationList'){const {automationListing}=await import('../auth/automation.js');return {...out,automation:automationListing(r.automation)};}
    if(action==='automationPreview'){const {automationPreview}=await import('../auth/automation.js');return {...out,preview:automationPreview(r.preview)};}
    if(action==='planFrozenList'){

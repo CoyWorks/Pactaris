@@ -16,11 +16,9 @@ export function WebhookPicker({householdId,csrfToken,language,disabled,value,onC
  </>;
 }
 export function WebhooksPanel({householdId,csrfToken,language}:{householdId:string;csrfToken:string;language:string}){
- const t=createTranslator(language),{data,setData,failed,setFailed}=useWebhooks(householdId,csrfToken),[busy,setBusy]=useState(false);
- async function consent(destinationId:string,allowed:boolean){setBusy(true);try{setData(await call(householdId,csrfToken,'webhookConsent',{destinationId,allowed}));}catch{setFailed(true);}finally{setBusy(false);}}
+ const t=createTranslator(language),{data,failed}=useWebhooks(householdId,csrfToken);
  return <details><summary>{t('webhook.title')}</summary><p>{t('webhook.data')}</p><p>{t('webhook.recall')}</p>
-  {failed&&<p role="alert">{t('errors.unavailable')}</p>}{data&&!data.destinations.length&&<p>{t('webhook.empty')}</p>}
-  {data?.destinations.filter(d=>d.enabled).map(d=><div key={d.id}><p>{d.name}{t('catalog.separator')}{d.origin}</p>{d.recipient&&<p>{d.recipient}</p>}<label><input type="checkbox" disabled={busy} checked={d.consented} onChange={e=>void consent(d.id,e.target.checked)}/>{t('webhook.allow')}</label></div>)}
+  {failed&&<p role="alert">{t('errors.unavailable')}</p>}{data&&!data.deliveries.length&&<p>{t('webhook.noDeliveries')}</p>}
   {!!data?.deliveries.length&&<div className="webhook-history"><table><thead><tr><th>{t('webhook.delivery')}</th><th>{t('webhook.state')}</th><th>{t('webhook.attempts')}</th><th>{t('webhook.http')}</th></tr></thead><tbody>{data.deliveries.map(d=><tr key={d.id}><td>{data.destinations.find(x=>x.id===d.destinationId)?.name}<br/>{d.id}{d.isTest&&<span>{t('integration.testTitle')}</span>}</td><td>{t(stateKey(d.state))}</td><td>{d.attempts}</td><td>{d.httpStatus??t('webhook.noResponse')}</td></tr>)}</tbody></table></div>}
  </details>;
 }

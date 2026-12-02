@@ -90,7 +90,6 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='webhookSave')names.push('destinationId','version','name','type','relationshipId','config');
  if(action==='webhookState')names.push('destinationId','version','state');
  if(action==='webhookTest')names.push('destinationId','version');
- if(action==='webhookConsent')names.push('destinationId','allowed');
  if(action==='automationList')names.push('archived');
  if(action==='automationSave')names.push('ruleId','version','fields');
  if(action==='automationState')names.push('ruleId','version','state');
@@ -103,7 +102,6 @@ export function workspaceInput(action:WorkspaceAction,value:unknown):Record<stri
  if(action==='webhookSave'&&!validIntegrationSave(value))throw new WorkspaceError('invalid');
  if((action==='webhookTest'||action==='webhookState')&&(!uuid(value.destinationId)||!version(value.version)))throw new WorkspaceError('invalid');
  if(action==='webhookState'&&!['enabled','disabled','deleted'].includes(String(value.state)))throw new WorkspaceError('invalid');
- if(action==='webhookConsent'&&(!uuid(value.destinationId)||typeof value.allowed!=='boolean'))throw new WorkspaceError('invalid');
  if(action==='automationList'&&typeof value.archived!=='boolean')throw new WorkspaceError('invalid');
  if(action==='automationSave'&&(value.ruleId===null?value.version!==null:!uuid(value.ruleId)||!version(value.version)))throw new WorkspaceError('invalid');
  if((action==='automationSave'||action==='automationPreview')&&!validAutomationFields(value.fields))throw new WorkspaceError('invalid');

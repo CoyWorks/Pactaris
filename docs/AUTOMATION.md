@@ -13,7 +13,7 @@ Actions added while creating or editing a task, routine or habit remain in that 
 ## Who writes rules about whom
 
 - **A Dom** who holds the points-and-punishments right over a sub writes rules about that sub.
-- **Anyone** writes rules about themselves. Personal rules notify the writer or send an explicitly approved webhook for their own tasks.
+- **Anyone** writes rules about themselves. Personal rules notify the writer or send a webhook for their own tasks.
 - Nobody gives themselves points, rewards or punishments. That includes a Dom who is a sub to someone else: rights always go from one person to another (`authority_area` never holds for oneself, and `point_adjustments` refuses an issuer who is the recipient).
 - An item creator can configure item outcomes in that item's create form. An item can have several actions for completion and, where supported, several actions for a missed occurrence. The item supplies its trigger and exact scope. These item-linked actions do not use the standalone automation allowance.
 - **The sub sees every rule about them**: what it does, who set it, and its last runs. Nothing is hidden.
@@ -39,7 +39,7 @@ Actions added while creating or editing a task, routine or habit remain in that 
 
 - **Give points** or **take points** (1–10 000).
 - **Give a punishment**: a title and description, optionally picked from the shop's punishments. It becomes a task, as for a punishment given by hand.
-- **Send webhook**: a signed task/habit snapshot to an approved external destination, with an optional external reference.
+- **Send webhook**: a signed task/habit snapshot to the writer's own external destination, with an optional external reference.
 - **Grant a reward**: a selected reward from the writer's catalogue, offered without deducting points.
 - **Notify me**: a notice of kind `automation` to the writer. It has no content beyond the rule.
 - **At most N times a day** (1–20), per rule.
@@ -83,7 +83,7 @@ Migration `0081_automation_catalog` adds the reward action and composite catalog
 
 ## Webhooks
 
-**Send webhook** exports a versioned task/habit snapshot, including an optional external automation reference. It is available for tasks and assigned habits; private reflections and breach contents are excluded. Destinations are created in Settings → Integrations, with Standard JSON, Discord, Telegram and Signal bridge types, and bound to one owner and an active relationship (or personal tasks). Legacy operator-configured JSON destinations remain supported. Both issuer and subject explicitly approve external sharing; either can withdraw it. Delivery is queued atomically, signed, retried with a stable ID, and shown separately from automation enqueueing in the app. See [WEBHOOKS.md](WEBHOOKS.md) for payload fields, receiver verification, configuration, consent, retention and rollout.
+**Send webhook** exports a versioned task/habit snapshot, including an optional external automation reference. It is available for tasks and assigned habits; private reflections and breach contents are excluded. Destinations are created in Settings → Integrations, with Standard JSON, Discord, Telegram and Signal bridge types, and bound to one owner and an active relationship (or personal tasks). Legacy operator-configured JSON destinations remain supported. No approval from the other people involved is needed (owner decision, 2 December 2026); proof photos and videos, agreements, limits and play sessions are never sent. Delivery is queued atomically, signed, retried with a stable ID, and shown separately from automation enqueueing in the app. See [WEBHOOKS.md](WEBHOOKS.md) for payload fields, receiver verification, configuration, retention and rollout.
 
 ## Safety, checked on every run
 

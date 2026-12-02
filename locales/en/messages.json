@@ -1879,11 +1879,10 @@
   "webhook.choose": "Choose a destination",
   "webhook.reference": "Your external reference (optional)",
   "webhook.message": "Additional message (optional)",
-  "webhook.title": "Webhook sharing and delivery history",
-  "webhook.data": "Webhooks share task or habit titles, descriptions, participant names and membership IDs, deadlines, schedules, progress and configured rewards/consequences with the selected destination. Proof files, private reflections and account credentials are excluded. Both the destination owner and the subject must allow this sharing.",
+  "webhook.title": "Webhook delivery history",
+  "webhook.data": "Notifications send task or habit titles, descriptions, participant names, deadlines, schedules, progress and configured rewards or consequences to your own destination. Proof photos and videos, private reflections, agreements, limits, play sessions and account details are never sent. The person a notification is about can see the rule and its deliveries.",
   "webhook.recall": "You can stop future deliveries here. A delivery already in progress may have reached the recipient; external copies cannot be recalled.",
   "webhook.empty": "No destinations are available. Create one in Settings → Integrations or ask your operator.",
-  "webhook.allow": "Allow my task and habit data to be sent to this destination",
   "webhook.delivery": "Delivery ID",
   "webhook.state": "Status",
   "webhook.attempts": "Attempts",
@@ -1918,9 +1917,8 @@
   "integration.description": "Include the task or habit description",
   "integration.replace": "Replace connection settings",
   "integration.replaceHelp": "Saved URLs and tokens are hidden. Leave replacement off to keep them, or enter all connection settings again.",
-  "integration.changeConsent": "Changing a destination clears its sharing approvals and cancels waiting deliveries. Participants must approve sharing again.",
   "integration.save": "Save destination",
-  "integration.saved": "Destination settings saved. Review sharing approvals before using it.",
+  "integration.saved": "Destination settings saved.",
   "integration.test": "Send test message",
   "integration.testQueued": "A synthetic test message is queued. Refresh the delivery history to check the result.",
   "integration.refresh": "Refresh destinations and history",
@@ -1957,5 +1955,7 @@
   "guided.routineReviewDays": "Days: {days}",
   "guided.routineReviewGoal": "Goal: {mode} {target, plural, one {# time} other {# times}} per period",
   "guided.routineReviewResponse": "Answer type: {response}",
-  "guided.routineSavedDraft": "This is saved as a draft. Start it when you are ready."
+  "guided.routineSavedDraft": "This is saved as a draft. Start it when you are ready.",
+  "webhook.noDeliveries": "No deliveries yet.",
+  "integration.changeCancels": "Changing a destination cancels deliveries that are still waiting."
 }

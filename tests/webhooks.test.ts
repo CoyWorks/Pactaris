@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {publicIPv4,webhookUrl,webhookSignature,endpointFingerprint} from '../apps/instance/webhook-delivery.js';
 import {validAutomationFields,validAttachedAutomationConfig} from '../packages/auth/automation.js';
+import {isWorkspaceAction} from '../packages/auth/workspace-actions.js';
 import {workspaceInput} from '../packages/auth/workspace.js';
 const id='11111111-1111-4111-8111-111111111111';
 test('webhook destinations cannot reach private/reserved networks or change HTTPS trust',()=>{
@@ -27,6 +28,6 @@ test('strict webhook configuration preserves a useful external reference and can
  assert.equal(validAutomationFields({...fields,webhookReference:'x\ny'}),false);
  assert.equal(validAutomationFields({...fields,action:'notice'}),false);
  assert.equal(validAttachedAutomationConfig({completed:[{action:'webhook',points:null,title:null,description:'',webhookId:id,webhookReference:'CRM-1842'}],missed:[]}),true);
- assert.ok(workspaceInput('webhookConsent',{operationId:id,destinationId:id,allowed:true}));
- assert.throws(()=>workspaceInput('webhookConsent',{operationId:id,destinationId:id,allowed:true,subjectId:id}));
+ // Owner decision, 2 December 2026: notifications are the sender's own; there is no approval action any more.
+ assert.equal(isWorkspaceAction('webhookConsent'),false);
 });

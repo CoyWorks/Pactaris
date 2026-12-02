@@ -820,6 +820,13 @@
       "path": "migrations/instance/0085_negative_points.sql",
       "sha256": "9b25529930811241fc2baba14cd4ef726e91c6ffe7fb40b521800d23a5896b66",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0086_webhook_owner_notifications",
+      "path": "migrations/instance/0086_webhook_owner_notifications.sql",
+      "sha256": "6d6fb365de83ea7bf54f4c7d23cecccbb83ed7879025b3e940f02f9e262d8651",
+      "backwardCompatible": true
     }
   ]
 }
