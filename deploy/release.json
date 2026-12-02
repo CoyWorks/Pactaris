@@ -855,6 +855,13 @@
       "path": "migrations/instance/0090_points_blocked_activity.sql",
       "sha256": "7ecfabaa04db45177064605773602644f51e6621d118917df5d48abf62506168",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0091_erase_webhooks",
+      "path": "migrations/instance/0091_erase_webhooks.sql",
+      "sha256": "343f6a824a62032482e64b110b8df5dd7a439cf9b916ba8854d90f1cca3bbd99",
+      "backwardCompatible": true
     }
   ]
 }

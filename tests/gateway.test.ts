@@ -1130,3 +1130,61 @@ test('an invitation is remembered across sign-in as an ID plus secret hash, neve
   );
   assert.ok(!set.includes(token));
 });
+
+test('workspace reads are never throttled; writes are', async () => {
+  const store = new FixtureStore();
+  const executed: string[] = [];
+  const workspace = {
+    read: async () => {
+      throw Error('fixture');
+    },
+    execute: async (_account: string, _household: string, action: string) => {
+      executed.push(action);
+      return {status: 'listed'};
+    },
+  } as unknown as Parameters<typeof createGatewayApp>[10];
+  const u = undefined;
+  const app = createGatewayApp(
+    config(),
+    store,
+    {
+      start: async () => '',
+      finish: async () => {
+        throw Error('fixture');
+      },
+    },
+    {summary: async () => undefined},
+    u,
+    u,
+    u,
+    u,
+    u,
+    u,
+    workspace,
+  );
+  const token = 'w'.repeat(43),
+    csrf = randomUUID();
+  await store.createSession(token, {id: accountA, displayName: 'Fixture'}, csrf);
+  const trusted = {
+    ...headers,
+    cookie: '__Host-pactaris-session=' + token,
+    origin: 'https://pactaris.app',
+    'x-csrf-token': csrf,
+    'content-type': 'application/json',
+  };
+  store.limited = true;
+  const post = (action: string, body: unknown) =>
+    inject(app, {
+      method: 'POST',
+      url: `/api/households/${householdA}/workspace/${action}`,
+      headers: trusted,
+      payload: JSON.stringify(body),
+    });
+  assert.equal((await post('webhookList', {operationId: randomUUID()})).statusCode, 200);
+  assert.equal((await post('limitsView', {operationId: randomUUID(), subjectId: accountB})).statusCode, 200);
+  assert.equal(
+    (await post('webhookTest', {operationId: randomUUID(), destinationId: randomUUID(), version: '1'})).statusCode,
+    429,
+  );
+  assert.deepEqual(executed, ['webhookList', 'limitsView']);
+});

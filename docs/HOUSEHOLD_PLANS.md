@@ -69,6 +69,8 @@ Owner decisions, 26 November 2026 (level change and prices updated the same day)
 
 The values live in `packages/auth/plans.ts`.
 
+One quirk in the Instance: `plan_limit` (migration 0078) reads a stored `automation.rules.max` of exactly **2** as the old Free fallback from before the key was signed into plan snapshots, and derives the level from `oneoff.open.max` instead. No current level uses 2. Do not configure 2 for this key; choose 1 or 3.
+
 - **Members:** `members.active.max` is the level's number plus the operator's *extra member places*. It is already enforced: invitations cannot overfill a dynamic.
 - **"Need more members?"** When an invitation fails on the member limit, the link opens a report with the category *More members needed* and the dynamic's ID. Operators see that ID with every report, and then set extra places in the console.
 - **Counting (owner decision, 28 November 2026; Instance migration `0071_plan_limits`).** Some limits count **per person**:

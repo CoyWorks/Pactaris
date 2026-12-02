@@ -8,6 +8,14 @@ import {
   type AuthorityAction,
   type AuthorityResult,
 } from '../../packages/auth/authority.js';
+/** The SQL command function that handles an authority action (all take the same seven parameters). */
+function authorityFunction(action: string) {
+  if (action.startsWith('shop')) return 'shop_command';
+  if (action === 'progressList') return 'authority_progress_command';
+  if (action.startsWith('habit')) return 'authority_habit_command';
+  return 'authority_command';
+}
+
 /** Dom links, delegations, sub ranking, visibility, point adjustments and punishments. */
 export class InstanceAuthority {
   private verifier: CommandVerifier;
@@ -38,26 +46,21 @@ export class InstanceAuthority {
         [verified.jti, verified.expiresAt],
       );
       if (!used.rowCount) throw new DelegationError('authority.replay');
-      if (action === 'pointsSet') {
-        await db.query("SELECT pg_advisory_xact_lock(hashtextextended('pactaris.authority.operation.'||$1::text,0))", [
-          verified.operationId,
-        ]);
-        await db.query("SELECT pg_advisory_xact_lock(hashtextextended('pactaris.household.'||$1::text,0))", [
-          householdId,
-        ]);
-      }
-      const result = await db.query(
+      const args = [householdId, this.config.instanceId, verified.accountId, verified.operationId];
+      // authority_points_set has no action parameter and takes the operation and household locks itself.
+      const result =
         action === 'pointsSet'
-          ? "SELECT pactaris.authority_points_set($1,$2,$3,$4,$6,$7) AS result WHERE $5::text = 'pointsSet'"
-          : action.startsWith('shop')
-            ? 'SELECT pactaris.shop_command($1,$2,$3,$4,$5,$6,$7) AS result'
-            : action === 'progressList'
-              ? 'SELECT pactaris.authority_progress_command($1,$2,$3,$4,$5,$6,$7) AS result'
-              : action.startsWith('habit')
-                ? 'SELECT pactaris.authority_habit_command($1,$2,$3,$4,$5,$6,$7) AS result'
-                : 'SELECT pactaris.authority_command($1,$2,$3,$4,$5,$6,$7) AS result',
-        [householdId, this.config.instanceId, verified.accountId, verified.operationId, action, input, fingerprint],
-      );
+          ? await db.query('SELECT pactaris.authority_points_set($1,$2,$3,$4,$5,$6) AS result', [
+              ...args,
+              input,
+              fingerprint,
+            ])
+          : await db.query(`SELECT pactaris.${authorityFunction(action)}($1,$2,$3,$4,$5,$6,$7) AS result`, [
+              ...args,
+              action,
+              input,
+              fingerprint,
+            ]);
       if (input.automation && action === 'habitSave' && input.habitId === null) {
         await db.query('SELECT pactaris.automation_attach($1,$2,$3,$4::jsonb)', [
           householdId,

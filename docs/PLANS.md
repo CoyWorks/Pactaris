@@ -1,6 +1,6 @@
 # Free and paid plans
 
-Status: packaging proposal, 16 November 2026. No price has been selected. The automation allowance row follows the current implementation in [HOUSEHOLD_PLANS.md](HOUSEHOLD_PLANS.md); other numbers remain illustrative starting points for cost and usability validation ([#54](https://github.com/CoyWorks/Pactaris/issues/54)).
+Status: packaging proposal, 16 November 2026. Prices are set since 26 November 2026 (Level 1 €1.50 and Level 2 €3.00 per month); [HOUSEHOLD_PLANS.md](HOUSEHOLD_PLANS.md) is the source for prices and limits. The automation allowance row follows the current implementation in [HOUSEHOLD_PLANS.md](HOUSEHOLD_PLANS.md); other numbers remain illustrative starting points for cost and usability validation ([#54](https://github.com/CoyWorks/Pactaris/issues/54)).
 
 ## Billing scope
 
@@ -54,7 +54,7 @@ Build this in M0 ([#53](https://github.com/CoyWorks/Pactaris/issues/53)), even i
 - Events can arrive late or out of order. Verify versions, reconcile and define bounded grace behavior; do not zero all entitlements on provider/manager outage.
 - Keep safety/leave/export/delete accessible during overage, expired plan or manager outage under valid local authorization.
 
-See [#61](https://github.com/CoyWorks/Pactaris/issues/61) for subscription-to-instance synchronization. Prices, taxes, processors and acceptable-use fit remain decisions in [#42](https://github.com/CoyWorks/Pactaris/issues/42). No provider is selected or assumed compatible with adult BDSM/kink content.
+See [#61](https://github.com/CoyWorks/Pactaris/issues/61) for subscription-to-instance synchronization. Taxes, processors and acceptable-use fit remain decisions in [#42](https://github.com/CoyWorks/Pactaris/issues/42). No provider is selected or assumed compatible with adult BDSM/kink content.
 
 ## Downgrade and nonpayment
 
