@@ -2251,6 +2251,20 @@ test('real PostgreSQL migrations, RLS, sessions, private TLS and two-Instance ho
      await db.owner.query("UPDATE pactaris.automation_rules SET state='archived' WHERE household_id=$1",[home.householdId]);
      await db.owner.query("DELETE FROM pactaris.point_adjustments WHERE household_id=$1 AND recipient_id=$2 AND issuer_id=$3 AND points=-3 AND reason='Two breaches cost points'",[home.householdId,D.member,A.member]);
      assert.equal((await view(D)).myPoints,'3');
+     // A Dom reads the sub's limits, read-only; the sub hides fields per choice (owner decision, 2 December 2026).
+     const limitsWs=(p:Person,action:string,body:Record<string,unknown>)=>api(base+'/workspace/'+action,'POST',{operationId:randomUUID(),...body},p.session);
+     await db.owner.query(`INSERT INTO pactaris.personal_limits(household_id,membership_id,limits) VALUES($1,$2,$3) ON CONFLICT(household_id,membership_id) DO UPDATE SET limits=excluded.limits`,
+      [home.householdId,D.member,{hard:'No marks',soft:'Slow',signal:'Red',aftercare:'Water',blockedActivities:['session']}]);
+     const limDomView=await limitsWs(A,'limitsView',{subjectId:D.member});assert.equal(limDomView.status,200,limDomView.body);
+     assert.equal(limDomView.data.limitsView.fields.signal,'Red');assert.deepEqual(limDomView.data.limitsView.fields.blockedActivities,['session']);
+     assert.equal((await limitsWs(B,'limitsView',{subjectId:D.member})).status,404,'no Dom right, no access');
+     assert.equal((await limitsWs(D,'limitsView',{subjectId:A.member})).status,404,'a sub does not read their Dom');
+     const limHidden=await limitsWs(D,'limitsSharing',{hidden:['hard']});assert.equal(limHidden.status,200,limHidden.body);assert.ok(limHidden.data.limitsView.readers.some((r:any)=>r.id===A.member));
+     const limNarrowed=(await limitsWs(A,'limitsView',{subjectId:D.member})).data.limitsView;assert.equal(limNarrowed.fields.hard,undefined);assert.deepEqual(limNarrowed.hidden,['hard']);assert.equal(limNarrowed.fields.signal,'Red');
+     assert.equal((await limitsWs(D,'limitsSharing',{hidden:['password']})).status,400);
+     const limReads=(await db.owner.query("SELECT parameters FROM pactaris.audit_events WHERE household_id=$1 AND event_key='workspace.limitsView' AND resource_id=$2",[home.householdId,D.member])).rows;
+     assert.equal(limReads.length,2);assert.ok(!JSON.stringify(limReads).includes('Red'));
+     assert.equal((await limitsWs(D,'limitsSharing',{hidden:[]})).status,200);
      // Planner: one dated view per person, limited to what the viewer can already see.
      const plannerDay=(await db.owner.query("SELECT to_char((now() AT TIME ZONE 'UTC')::date,'YYYY-MM-DD') AS d")).rows[0].d;
      const planner=(p:Person,query:string)=>api(base+'/planner?from='+plannerDay+'&days=7&timeZone=UTC'+query,'GET',undefined,p.session);

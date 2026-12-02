@@ -827,6 +827,13 @@
       "path": "migrations/instance/0086_webhook_owner_notifications.sql",
       "sha256": "6d6fb365de83ea7bf54f4c7d23cecccbb83ed7879025b3e940f02f9e262d8651",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0087_dom_limits_view",
+      "path": "migrations/instance/0087_dom_limits_view.sql",
+      "sha256": "a5066bd5ab37698818ae050f13f2ec37828820843225317e82affb2133210b78",
+      "backwardCompatible": true
     }
   ]
 }

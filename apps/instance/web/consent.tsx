@@ -2,6 +2,7 @@ import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {createTranslator,formatTime,type MessageKey} from '../../../packages/i18n/index.js';
 import {activities,type Activity,type Limits,type Terms,type SafetyState,type AgreementView,type ConsentResult} from '../../../packages/auth/consent.js';
 import type {RelationshipView} from '../../../packages/auth/relationships.js';
+import {LimitsSharing} from './dom-limits.js';
 type Draft={url:string;body:Record<string,unknown>};
 type Context={state?:SafetyState;actor?:string;refresh:number;command:(action:string,input:Record<string,unknown>,restrictive?:boolean)=>Promise<ConsentResult|undefined>;read:(action:string,input:Record<string,unknown>,signal?:AbortSignal)=>Promise<ConsentResult>};
 const SafetyContext=createContext<Context|null>(null);
@@ -60,6 +61,7 @@ export function SafetyProvider({householdId,session,language,children,compact=fa
   {draft&&<div><p>{t('consent.retryNotice')}</p><button type="button" disabled={busy} onClick={()=>{void send(draft);}}>{t('onboarding.retry')}</button><button type="button" disabled={busy} onClick={()=>setDraft(undefined)}>{t('consent.discardRetry')}</button></div>}
   <button type="button" onClick={()=>setRefresh(v=>v+1)}>{t('common.refresh')}</button>
   {state&&<PersonalLimits state={state} language={language} command={command}/>}
+  {state&&<LimitsSharing householdId={householdId} session={session} language={language}/>}
  </section></details>{children}</SafetyContext.Provider>;
 }
 function PersonalLimits({state,language,command}:{state:SafetyState;language:string;command:Context['command']}){

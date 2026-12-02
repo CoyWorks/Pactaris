@@ -14,7 +14,7 @@ Declining or withdrawing revokes that whole agreement version. Others cannot acc
 
 Agreement terms and decisions are participants-only, including against unrelated owner/admin members. Minimal audit/outbox identifiers contain no intimate text and are not exposed through a general household feed. The manager stores no agreement or limits content. Existing operator/migration/backup access is not end-to-end encryption.
 
-Each member can independently edit their own household-local private hard/soft limits, signal, aftercare and blocked activity categories. Those private fields are never automatically copied into shared terms or returned to other participants/admins. Each update increments a limits version, invalidating that person's prior acceptance until renewed. Only the fixed categories `task`, `protocol`, `reward`, `consequence`, `session` and `reminder` are machine-enforced here; user prose is descriptive. Categories confer no technical permission and do not start work. A new membership UUID inherits no old limits, consent or safety grant.
+Each member can independently edit their own household-local private hard/soft limits, signal, aftercare and blocked activity categories. Those private fields are never automatically copied into shared terms or returned to other participants or admins, with one exception: their Doms read them (below). Each update increments a limits version, invalidating that person's prior acceptance until renewed. Only the fixed categories `task`, `protocol`, `reward`, `consequence`, `session` and `reminder` are machine-enforced here; user prose is descriptive. Categories confer no technical permission and do not start work. A new membership UUID inherits no old limits, consent or safety grant.
 
 ## Safety scopes and re-entry
 
@@ -52,3 +52,14 @@ Visible online pages refresh at most once per minute (plus explicit actions); th
 Input tests cover exact versions, structured categories and restrictive proof scope. Native two-Instance PostgreSQL/HTTPS tests cover pair/four-person acceptance, private limits/admin exclusion, revisions/expiry/blocks, independent relationship holds, all-member re-entry, stale resume, pause/resume and accept/withdraw races, transactional execution fencing, outage requests with central session/placement reads disabled, forbidden/invalid/expired grants, departure/rejoin, final-write rollback, exact retry/replay and runtime/backup boundaries. CI evidence belongs in #10/#11/#68; live mobile/operator/provider acceptance is separate.
 
 Migration `instance/0008_consent_safety` is additive. Existing checksums, separate roles/config/secrets, Identity issuer/client/Brand/web certificate, domains and TLS/proxy settings stay intact. The normal updater activates the Instance before the gateway. Restart discards gateway emergency route cache; refresh the page while central services are healthy to prepare a new connection. Application fallback does not undo a migration or legitimately restore revoked consent, a stopped state or an ended membership. Restoring old backups without the still-open trusted revocation replay gate is not approved by these tests.
+
+## A Dom reads their sub's limits
+
+Owner decision, 2 December 2026. Instance migration `0087_dom_limits_view`; code in `apps/instance/web/dom-limits.tsx` and `packages/auth/dom-limits.ts`.
+
+- **Who reads:** every member who holds a Dom right over the person (manage, tasks, approve or outcomes; through a link or a delegation). Household administration alone still gives no access.
+- **What:** the safeword/signal, hard and soft limits, aftercare and blocked activities. People → a person's card → **Limits**.
+- **Read only.** Only the person edits their limits.
+- **The person chooses:** every field is visible to their Doms by default. Under Safety → **What my Doms can read** they switch fields off and see who can read them (`limitsSharing`, column `personal_limits.hidden_from_doms`). A hidden field never leaves the Instance; the gateway also refuses a listing that contains one.
+- Reading works during a pause; the safeword matters most then. Each read is audited as `workspace.limitsView` without its content.
+- Workspace actions: `limitsView {subjectId}` (your own settings and readers when `subjectId` is yours) and `limitsSharing {hidden}`.

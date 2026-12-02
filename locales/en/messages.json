@@ -1957,5 +1957,15 @@
   "guided.routineReviewResponse": "Answer type: {response}",
   "guided.routineSavedDraft": "This is saved as a draft. Start it when you are ready.",
   "webhook.noDeliveries": "No deliveries yet.",
-  "integration.changeCancels": "Changing a destination cancels deliveries that are still waiting."
+  "integration.changeCancels": "Changing a destination cancels deliveries that are still waiting.",
+  "domLimits.open": "Limits",
+  "domLimits.title": "Limits of {name}",
+  "domLimits.readOnly": "Read only. Only they can change their limits, and they choose what you see.",
+  "domLimits.hidden": "Not shared with you",
+  "domLimits.none": "None",
+  "domLimits.empty": "Not filled in",
+  "domLimits.sharingTitle": "What my Doms can read",
+  "domLimits.readers": "Can read the fields you leave on: {names}.",
+  "domLimits.noReaders": "No one can read your limits right now. A Dom you link with will see the fields you leave on.",
+  "domLimits.blocked": "Blocked activities"
 }
