@@ -7520,6 +7520,28 @@ test(
                 const released = await au(A, 'pointsAdjust', {subjectId: D.member, points: 2, reason: ''});
                 assert.equal(released.status, 200, released.body);
                 await au(A, 'pointsAdjust', {subjectId: D.member, points: -2, reason: ''});
+                // A blocked activity wins over manual points: giving points is a reward, taking points a consequence.
+                const blockOnly = (list: string[]) =>
+                  db.owner.query(
+                    `UPDATE pactaris.personal_limits SET limits=jsonb_set(limits,'{blockedActivities}',$3::jsonb)
+      WHERE household_id=$1 AND membership_id=$2`,
+                    [home.householdId, D.member, JSON.stringify(list)],
+                  );
+                const blockedBefore = (
+                  await db.owner.query(
+                    'SELECT limits->$3 AS list FROM pactaris.personal_limits WHERE household_id=$1 AND membership_id=$2',
+                    [home.householdId, D.member, 'blockedActivities'],
+                  )
+                ).rows[0].list;
+                assert.equal((await blockOnly(['reward'])).rowCount, 1);
+                const blockedReward = await au(A, 'pointsAdjust', {subjectId: D.member, points: 2, reason: ''});
+                assert.equal(blockedReward.status, 409);
+                assert.equal(blockedReward.data.code, 'authority_paused');
+                assert.equal((await au(A, 'pointsAdjust', {subjectId: D.member, points: -1, reason: ''})).status, 200);
+                await blockOnly(['consequence']);
+                assert.equal((await au(A, 'pointsAdjust', {subjectId: D.member, points: -1, reason: ''})).status, 409);
+                assert.equal((await au(A, 'pointsAdjust', {subjectId: D.member, points: 1, reason: ''})).status, 200);
+                await blockOnly(blockedBefore);
                 await db.owner.query("UPDATE pactaris.automation_rules SET state='archived' WHERE household_id=$1", [
                   home.householdId,
                 ]);

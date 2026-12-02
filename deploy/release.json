@@ -848,6 +848,13 @@
       "path": "migrations/instance/0089_reward_notice.sql",
       "sha256": "21e20ee21b3cead035b5fac8e7c40f312340414069a97777b392cacf50062ca7",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0090_points_blocked_activity",
+      "path": "migrations/instance/0090_points_blocked_activity.sql",
+      "sha256": "7ecfabaa04db45177064605773602644f51e6621d118917df5d48abf62506168",
+      "backwardCompatible": true
     }
   ]
 }
