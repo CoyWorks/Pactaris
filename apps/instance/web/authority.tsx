@@ -962,7 +962,7 @@ export function PointsStepper({
       clearTimeout(savedTimer.current);
       void flush();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- runs once: flushes pending changes on unmount
   function step(by: 1 | -1) {
     if (Math.abs(pendingRef.current + by) > 10000) return;
     setSaved(false);

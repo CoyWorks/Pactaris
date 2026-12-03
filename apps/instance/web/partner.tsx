@@ -193,7 +193,7 @@ export function PartnerPanel({
       window.removeEventListener('online', resume);
       window.removeEventListener('pactaris:taskChanges', changed);
     };
-  }, [base, filter, cursor, refresh]);
+  }, [base, filter, cursor, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function inspect(taskId: string, afterVersion?: string) {
     setBusy(true);
     setError(undefined);
@@ -294,7 +294,7 @@ export function PartnerPanel({
     navigate(window.location.pathname + '?' + params.toString(), true);
     if (task) void inspect(task);
     else give(person === 'any' ? undefined : person!);
-  }, [listing, search]);
+  }, [listing, search]); // eslint-disable-line react-hooks/exhaustive-deps -- opens a deep link once per listing and URL; give and inspect are recreated each render
   async function change(
     action: PartnerAction,
     input: Record<string, unknown>,
@@ -1580,7 +1580,7 @@ function SeriesList({
       controller.abort();
       clearTimeout(deadline);
     };
-  }, [refresh, cursor]);
+  }, [refresh, cursor]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   const stateKeys = {
     active: 'partner.seriesActive',
     blocked: 'partner.seriesBlocked',

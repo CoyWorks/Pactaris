@@ -193,7 +193,7 @@ export function RoutinesPanel({
       window.removeEventListener('online', resume);
       window.removeEventListener('pactaris:routineChanges', changed);
     };
-  }, [base, kind, filter, cursor, refresh, detailId, detailRevision, day, showTrend]);
+  }, [base, kind, filter, cursor, refresh, detailId, detailRevision, day, showTrend]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function open(id: string, selectedDay: string | null = null, revision?: string, after?: string) {
     setBusy(true);
     const controller = new AbortController(),

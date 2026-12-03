@@ -161,7 +161,7 @@ export function LibraryPanel({
       window.removeEventListener('online', resume);
       window.removeEventListener('pactaris:libraryChanges', changed);
     };
-  }, [base, kind, filter, query, cursor, refresh]);
+  }, [base, kind, filter, query, cursor, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   // Clear an open body on refresh or visibility changes instead of retaining a revoked shared detail.
   useEffect(() => {
     setDetail(undefined);
@@ -190,7 +190,7 @@ export function LibraryPanel({
       controller.abort();
       clearTimeout(deadline);
     };
-  }, [!!editor || !!detail, householdId]);
+  }, [!!editor || !!detail, householdId]); // eslint-disable-line react-hooks/exhaustive-deps -- reloads the member list only when a form opens or closes
   async function read(documentId: string, version?: string) {
     const controller = new AbortController(),
       deadline = setTimeout(() => controller.abort(), 12000);

@@ -16,7 +16,7 @@ export function TimeZoneField({
   label: MessageKey;
 }) {
   const t = createTranslator(language);
-  const zones = useMemo(() => zoneChoices(value, new Date(), t('catalog.separator')), [value, language]);
+  const zones = useMemo(() => zoneChoices(value, new Date(), t('catalog.separator')), [value, language]); // eslint-disable-line react-hooks/exhaustive-deps -- t depends only on language
   if (!('supportedValuesOf' in Intl))
     return (
       <label>

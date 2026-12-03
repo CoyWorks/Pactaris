@@ -40,10 +40,10 @@ export default tseslint.config(
     rules: {
       // Hooks must keep their call order; this one is never a style question.
       'react-hooks/rules-of-hooks': 'error',
-      // Several effects run once on purpose and say so with an eslint-disable comment. Warn, don't block.
-      'react-hooks/exhaustive-deps': 'warn',
-      // About 125 places still use `any`, mostly at JSON and database boundaries. Warn until they are typed.
-      '@typescript-eslint/no-explicit-any': 'warn',
+      // An effect that leaves out a dependency on purpose says why in an eslint-disable comment.
+      'react-hooks/exhaustive-deps': 'error',
+      // Application code must not use `any`.
+      '@typescript-eslint/no-explicit-any': 'error',
       // Unused names are mistakes, except a leading underscore (Express error handlers need four
       // parameters) and rest siblings, which drop one key from an object on purpose.
       '@typescript-eslint/no-unused-vars': [
@@ -55,5 +55,10 @@ export default tseslint.config(
       // `catch {}` is used where a failure is deliberately ignored (best-effort cleanup, optional parsing).
       'no-empty': ['error', {allowEmptyCatch: true}],
     },
+  },
+  {
+    // Tests read untyped JSON responses and database rows; typing every fixture adds noise, not safety.
+    files: ['tests/**'],
+    rules: {'@typescript-eslint/no-explicit-any': 'off'},
   },
 );

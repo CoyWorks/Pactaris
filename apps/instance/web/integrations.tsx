@@ -81,7 +81,7 @@ export function IntegrationsPanel({
     return () => {
       live = false;
     };
-  }, [householdId, csrfToken, refresh]);
+  }, [householdId, csrfToken, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   function edit(d?: WebhookDestination) {
     setNotice(undefined);
     setError(false);

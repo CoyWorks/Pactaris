@@ -210,7 +210,7 @@ export function PlanPanel({
     return () => {
       live = false;
     };
-  }, [householdId]);
+  }, [householdId]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function post(action: 'extend' | 'cancel' | 'quote' | 'level', body: unknown, done?: MessageKey) {
     if (busy) return;
     setBusy(true);

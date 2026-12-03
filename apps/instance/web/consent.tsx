@@ -459,7 +459,7 @@ export function Agreements({
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', resume);
     };
-  }, [relationship.relationshipId, cursor, ctx?.refresh, refresh]);
+  }, [relationship.relationshipId, cursor, ctx?.refresh, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- reads ctx only for its refresh counter
   if (!ctx) return null;
   const self = ctx.state,
     alias = (id: string) => relationship.participants.find(p => p.membershipId === id)?.displayName || id;

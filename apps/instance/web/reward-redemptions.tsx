@@ -122,7 +122,7 @@ export function RewardRedemptions({
       controller.abort();
       clearTimeout(deadline);
     };
-  }, [base, csrfToken, cursor, refresh, reload]);
+  }, [base, csrfToken, cursor, refresh, reload]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
 
   useEffect(() => {
     if (!show || !offerId) return;
@@ -148,7 +148,7 @@ export function RewardRedemptions({
       controller.abort();
       clearTimeout(deadline);
     };
-  }, [base, csrfToken, offerId, offerKind, show, optionsCursor, reload]);
+  }, [base, csrfToken, offerId, offerKind, show, optionsCursor, reload]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
 
   const key = (option: RewardOption) => option.agreementId + ':' + option.memberId;
   const recipient = options?.rewardOptions?.find(option => key(option) === selected);

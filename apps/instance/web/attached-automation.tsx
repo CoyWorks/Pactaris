@@ -61,7 +61,7 @@ export function AttachedAutomationEditor({
   useEffect(() => {
     if (!showMissed && config.missed.length)
       onChange(config.completed.length ? {completed: config.completed, missed: []} : null);
-  }, [showMissed, value, onChange]);
+  }, [showMissed, value, onChange]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts only to the trigger list and the current value
   const change = (branch: 'completed' | 'missed', next: AttachedAutomationAction[]) => {
     const completed = branch === 'completed' ? next : config.completed,
       missed = branch === 'missed' ? next : config.missed;
