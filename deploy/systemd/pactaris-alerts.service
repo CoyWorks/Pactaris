@@ -1,0 +1,12 @@
+[Unit]
+Description=Send Pactaris operator alerts to Discord or Telegram
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=pactaris-alerts
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/lib/pactaris/alert.py --config /etc/pactaris/alerts.json --root /opt/pactaris --source /opt/pactaris-source --state /var/lib/pactaris-alerts/state.json
+TimeoutStartSec=5min
