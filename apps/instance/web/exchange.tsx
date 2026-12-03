@@ -1,4 +1,5 @@
 import {useHorizonDateTime} from './plan-horizon.js';
+import {ProgressRing} from './progress-ring.js';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {PunishmentPicker} from './shop.js';
 import {PersonProgress, type Progress} from './progress.js';
@@ -756,6 +757,35 @@ export function Attention({
   );
 }
 /** For a person you hold task authority over: what is waiting, to review and overdue. Only data they already share with you. */
+/** A sub's active habits as progress rings, read only: the Dom follows them here and edits them under Habits. */
+function PersonRings({habits, language}: {habits: AssignedHabit[]; language: string}) {
+  const t = createTranslator(language);
+  if (!habits.length) return null;
+  return (
+    <div className="habit-tiles">
+      {habits.map(habit => (
+        <div className="habit-tile" key={habit.habitId}>
+          <div className="tile-top">
+            <ProgressRing
+              language={language}
+              count={habit.currentTotal}
+              target={habit.target}
+              over={habit.mode === 'maximum' && habit.currentTotal > habit.target}
+              label={t(habit.mode === 'minimum' ? 'habits.progressMin' : 'habits.progressMax', {
+                count: String(habit.currentTotal),
+                target: String(habit.target),
+              })}
+            />
+          </div>
+          <span className="habit-name">{habit.title}</span>
+          {habit.streaks.current > 0 && (
+            <span className="muted">{t('habits.streak', {count: String(habit.streaks.current)})}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 export function Overview({
   householdId,
   session,
@@ -784,7 +814,8 @@ export function Overview({
   const t = createTranslator(language),
     [tasks, setTasks] = useState<PartnerSummary[]>(),
     [openId, setOpenId] = useState<string>(),
-    [breachFor, setBreachFor] = useState<string>();
+    [breachFor, setBreachFor] = useState<string>(),
+    [chosen, setChosen] = useState<string>();
   useEffect(() => {
     let gone = false;
     const controller = new AbortController();
@@ -821,8 +852,37 @@ export function Overview({
     open = waiting.find(i => i.id === openId);
   if (!data || !tasks || !authority) return <Skeleton count={3} label={t('workspace.loading')} />;
   if (!subjects.length) return <p className="muted">{t('overview.empty')}</p>;
+  // One person at a time; the strip on top switches between the people you hold a right over.
+  const person = subjects.find(p => p.membershipId === chosen) ?? subjects[0]!,
+    theirs = tasks.filter(task => task.role === 'creator' && task.assigneeId === person.membershipId);
+  const review = theirs.filter(task => task.state === 'submitted'),
+    overdue = theirs.filter(
+      task =>
+        task.dueAt &&
+        Date.parse(task.dueAt) < now &&
+        !['done', 'declined', 'cancelled', 'submitted'].includes(task.state),
+    );
+  const asks = waiting.filter(item => item.counterpartId === person.membershipId);
   return (
-    <section className="plain">
+    <section className="plain person-view">
+      {subjects.length > 1 && (
+        <div className="people-strip" role="tablist" aria-label={t('overview.title')}>
+          {subjects.map(other => (
+            <button
+              type="button"
+              role="tab"
+              key={other.membershipId}
+              aria-selected={other === person}
+              onClick={() => setChosen(other.membershipId)}
+            >
+              <span className="people-face" aria-hidden="true">
+                {(other.name || '?').slice(0, 1).toUpperCase()}
+              </span>
+              <span className="people-name">{other.name || t('partner.unnamed')}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {limitsFor && (
         <SubLimits
           householdId={householdId}
@@ -833,131 +893,119 @@ export function Overview({
           onClose={() => setLimitsFor(undefined)}
         />
       )}
-      {subjects.map(person => {
-        const theirs = tasks.filter(task => task.role === 'creator' && task.assigneeId === person.membershipId);
-        const review = theirs.filter(task => task.state === 'submitted'),
-          overdue = theirs.filter(
-            task =>
-              task.dueAt &&
-              Date.parse(task.dueAt) < now &&
-              !['done', 'declined', 'cancelled', 'submitted'].includes(task.state),
-          );
-        const asks = waiting.filter(item => item.counterpartId === person.membershipId);
-        return (
-          <div className="person-card" key={person.membershipId}>
-            <div className="dynamic-card">
-              <span className="badge-letter" aria-hidden="true">
-                {(person.name || '?').slice(0, 1).toUpperCase()}
-              </span>
-              <span className="grow">
-                <strong>{person.name || t('partner.unnamed')}</strong>
-                <span className="muted">
-                  {[person.rank !== null && t('authority.rankNumber', {rank: String(person.rank)})]
-                    .filter(Boolean)
-                    .join(t('catalog.separator'))}
-                </span>
-              </span>
-            </div>
-            <PointsStepper
-              power={person.power}
+      <div className="person-card" key={person.membershipId}>
+        <div className="person-head">
+          <span className="grow">
+            <strong>{person.name || t('partner.unnamed')}</strong>
+            <span className="muted">
+              {[person.rank !== null && t('authority.rankNumber', {rank: String(person.rank)})]
+                .filter(Boolean)
+                .join(t('catalog.separator'))}
+            </span>
+          </span>
+        </div>
+        <PointsStepper
+          power={person.power}
+          name={person.name}
+          householdId={householdId}
+          session={session}
+          language={language}
+          format={format}
+          onChanged={onChanged}
+        />
+        <div className="workspace-stats">
+          <div>
+            <strong>{asks.length}</strong>
+            <span>{t('overview.waiting')}</span>
+          </div>
+          <div>
+            <strong>{review.length}</strong>
+            <span>{t('overview.toReview')}</span>
+          </div>
+          <div>
+            <strong>{overdue.length}</strong>
+            <span>{t('overview.overdue')}</span>
+          </div>
+        </div>
+        {!!(asks.length || review.length || overdue.length) && (
+          <ul className="menu">
+            {asks.map(item => (
+              <Row
+                key={item.id}
+                item={item}
+                language={language}
+                format={format}
+                timeZone={timeZone}
+                onOpen={() => setOpenId(item.id)}
+              />
+            ))}
+            {[...review, ...overdue].map(task => (
+              <li key={task.taskId}>
+                <button type="button" onClick={() => onAssign(undefined, task.taskId)}>
+                  <span className="grow">
+                    <span>{task.title}</span>
+                    <span className="muted">
+                      {t(task.state === 'submitted' ? 'overview.toReview' : 'overview.overdue')}
+                    </span>
+                  </span>
+                  <Icon name="chevron" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <PersonRings
+          habits={(habits ?? []).filter(h => h.subjectId === person.membershipId && h.state === 'active')}
+          language={language}
+        />
+        <div className="workspace-actions">
+          {person.power.tasks && (
+            <button type="button" className="secondary" onClick={() => onAssign(person.membershipId)}>
+              {t('overview.assign')}
+            </button>
+          )}
+          {(data.people ?? []).some(p => p.membershipId === person.membershipId && p.subject) && (
+            <button type="button" className="secondary" onClick={() => setBreachFor(person.membershipId)}>
+              {t('overview.recordBreach')}
+            </button>
+          )}
+          {person.power.tasks && (
+            <PersonHabits
+              habits={habits}
+              subjectId={person.membershipId}
               name={person.name}
               householdId={householdId}
               session={session}
               language={language}
-              format={format}
+              timeZone={timeZone}
+              canOutcomes={person.power.outcomes}
               onChanged={onChanged}
             />
-            <div className="workspace-stats">
-              <div>
-                <strong>{asks.length}</strong>
-                <span>{t('overview.waiting')}</span>
-              </div>
-              <div>
-                <strong>{review.length}</strong>
-                <span>{t('overview.toReview')}</span>
-              </div>
-              <div>
-                <strong>{overdue.length}</strong>
-                <span>{t('overview.overdue')}</span>
-              </div>
-            </div>
-            {!!(asks.length || review.length || overdue.length) && (
-              <ul className="menu">
-                {asks.map(item => (
-                  <Row
-                    key={item.id}
-                    item={item}
-                    language={language}
-                    format={format}
-                    timeZone={timeZone}
-                    onOpen={() => setOpenId(item.id)}
-                  />
-                ))}
-                {[...review, ...overdue].map(task => (
-                  <li key={task.taskId}>
-                    <button type="button" onClick={() => onAssign(undefined, task.taskId)}>
-                      <span className="grow">
-                        <span>{task.title}</span>
-                        <span className="muted">
-                          {t(task.state === 'submitted' ? 'overview.toReview' : 'overview.overdue')}
-                        </span>
-                      </span>
-                      <Icon name="chevron" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="workspace-actions">
-              {person.power.tasks && (
-                <button type="button" className="secondary" onClick={() => onAssign(person.membershipId)}>
-                  {t('overview.assign')}
-                </button>
-              )}
-              {(data.people ?? []).some(p => p.membershipId === person.membershipId && p.subject) && (
-                <button type="button" className="secondary" onClick={() => setBreachFor(person.membershipId)}>
-                  {t('overview.recordBreach')}
-                </button>
-              )}
-              {person.power.tasks && (
-                <PersonHabits
-                  habits={habits}
-                  subjectId={person.membershipId}
-                  name={person.name}
-                  householdId={householdId}
-                  session={session}
-                  language={language}
-                  timeZone={timeZone}
-                  canOutcomes={person.power.outcomes}
-                  onChanged={onChanged}
-                />
-              )}
-              <OutcomeActions
-                power={person.power}
-                name={person.name}
-                householdId={householdId}
-                session={session}
-                language={language}
-                onChanged={onChanged}
-              />
-              {(person.power.tasks || person.power.approve || person.power.outcomes || person.power.manage) && (
-                <button type="button" className="secondary" onClick={() => setLimitsFor(person)}>
-                  {t('domLimits.open')}
-                </button>
-              )}
-            </div>
-            {(() => {
-              const mine = progress?.people?.find(p => p.membershipId === person.membershipId);
-              return mine && progress?.today ? (
-                <details className="settings-group">
-                  <summary>{t('progress.title')}</summary>
-                  <PersonProgress person={mine} today={progress.today} language={language} format={format} />
-                </details>
-              ) : null;
-            })()}
-          </div>
-        );
-      })}
+          )}
+          <OutcomeActions
+            power={person.power}
+            name={person.name}
+            householdId={householdId}
+            session={session}
+            language={language}
+            onChanged={onChanged}
+          />
+          {(person.power.tasks || person.power.approve || person.power.outcomes || person.power.manage) && (
+            <button type="button" className="secondary" onClick={() => setLimitsFor(person)}>
+              {t('domLimits.open')}
+            </button>
+          )}
+        </div>
+        {(() => {
+          const mine = progress?.people?.find(p => p.membershipId === person.membershipId);
+          return mine && progress?.today ? (
+            <details className="settings-group">
+              <summary>{t('progress.title')}</summary>
+              <PersonProgress person={mine} today={progress.today} language={language} format={format} />
+            </details>
+          ) : null;
+        })()}
+      </div>
       {open && (
         <ExchangeDetail
           item={open}
