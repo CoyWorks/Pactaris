@@ -14,3 +14,4 @@ packages/i18n/catalogs.generated.json
 *.yml
 *.html
 *.css
+.harness

@@ -51,7 +51,7 @@
 | [#34](https://github.com/CoyWorks/Pactaris/issues/34) | Launch | Release | Run an invite-only pilot and plan the existing-site cutover |
 | [#35](https://github.com/CoyWorks/Pactaris/issues/35) | M0 | Dynamics | Model multiple relationship-scoped BDSM roles and relationship graphs |
 | [#36](https://github.com/CoyWorks/Pactaris/issues/36) | Later | Permissions | Add revocable, scoped and expiring delegation |
-| [#37](https://github.com/CoyWorks/Pactaris/issues/37) | Later | Templates | Create versioned household and workflow templates |
+| [#37](https://github.com/CoyWorks/Pactaris/issues/37) | Later | Templates | Curated templates for rules, habits and rewards/punishments ([TEMPLATES.md](TEMPLATES.md)); marketplace later |
 | [#38](https://github.com/CoyWorks/Pactaris/issues/38) | Later | Calendar | Add planner views and revocable private ICS feeds |
 | [#39](https://github.com/CoyWorks/Pactaris/issues/39) | Later | Automation | Build a constrained event-based automation studio |
 | [#40](https://github.com/CoyWorks/Pactaris/issues/40) | Later | Search | Add permission-filtered search, tags and saved filters |

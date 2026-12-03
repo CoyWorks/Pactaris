@@ -38,6 +38,7 @@ import {CalendarPrivacyField, PlannerView, WeekGlance, markCalendar} from './pla
 import {PlanNotice, PlanPanel, PlanAlert} from './plans.js';
 import {AutomationsView} from './automations.js';
 import {AttachedAutomationEditor} from './attached-automation.js';
+import {TemplatesView} from './templates.js';
 import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 type View =
   | 'calendar'
@@ -61,7 +62,8 @@ type View =
   | 'notices'
   | 'board'
   | 'shop'
-  | 'automations';
+  | 'automations'
+  | 'templates';
 type Tab = 'home' | 'tasks' | 'routines' | 'library' | 'dynamic';
 type Draft = {action: string; body: Record<string, unknown>};
 const views: readonly View[] = [
@@ -87,6 +89,7 @@ const views: readonly View[] = [
   'board',
   'shop',
   'automations',
+  'templates',
 ];
 const labels: Record<View, MessageKey> = {
   calendar: 'planner.title',
@@ -111,6 +114,7 @@ const labels: Record<View, MessageKey> = {
   board: 'board.title',
   shop: 'shop.title',
   automations: 'automation.title',
+  templates: 'templates.title',
 };
 const tabs: {tab: Tab; view: View; label: MessageKey; icon: IconName}[] = [
   {tab: 'home', view: 'home', label: 'workspace.home', icon: 'today'},
@@ -144,6 +148,7 @@ const menu: View[] = [
   'members',
   'relationships',
   'rewards',
+  'templates',
   'reviews',
   'safety',
   'settings',
@@ -157,6 +162,7 @@ const additions: {view: View; label: MessageKey; quick?: QuickKind; query?: stri
   {view: 'rules', label: 'library.guidance'},
   {view: 'rewards', label: 'catalog.title'},
   {view: 'exchange', label: 'exchange.new'},
+  {view: 'templates', label: 'templates.title'},
 ];
 const priorities: Record<TaskFields['priority'], MessageKey> = {
   low: 'workspace.priorityLow',
@@ -917,6 +923,20 @@ function HouseholdWorkspaceView({
               (authority.data?.powers ?? []).length > 0 || (authority.data?.links ?? []).some(l => l.role === 'dom')
             }
             onChanged={refreshAll}
+          />
+        )}
+        {view === 'templates' && h && (
+          <TemplatesView
+            householdId={householdId}
+            session={session}
+            language={language}
+            timeZone={h.timeZone}
+            subjects={(authority.data?.powers ?? [])
+              .filter(p => p.tasks)
+              .map(p => ({
+                membershipId: p.membershipId,
+                name: authority.data?.members?.find(m => m.membershipId === p.membershipId)?.name ?? '',
+              }))}
           />
         )}
         {view === 'automations' && h && (
