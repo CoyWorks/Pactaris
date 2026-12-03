@@ -140,6 +140,13 @@ const segmentGroups: View[][] = [
   ['rules', 'notes'],
 ];
 const segmentsOf = (view: View) => segmentGroups.find(group => group.includes(view));
+type CustomTerms = Partial<Record<'tasks' | 'routines' | 'library' | 'dynamic', string>> | undefined;
+// Kept outside the workspace component: its size is already close to the compiler's control-flow limit (#72).
+const customTabLabel = (tab: Tab, terms: CustomTerms) =>
+  tab === 'tasks' || tab === 'dynamic' ? terms?.[tab] : undefined;
+/** The household's own words for Routines and Library name the Habits and Rules entries in the Dynamic menu. */
+const customViewLabel = (view: View, terms: CustomTerms) =>
+  view === 'habits' ? terms?.routines : view === 'rules' ? terms?.library : undefined;
 const menu: View[] = [
   'habits',
   'rules',
@@ -207,6 +214,97 @@ export function HouseholdWorkspace(props: Parameters<typeof HouseholdWorkspaceVi
     </PlanHorizonProvider>
   );
 }
+/** Dynamic switcher, notifications, the safety shield (always visible) and the profile avatar. */
+function AppBar({
+  householdId,
+  name,
+  language,
+  view,
+  unread,
+  paused,
+  avatar,
+  onGo,
+}: {
+  householdId: string;
+  name: string;
+  language: string;
+  view: View;
+  unread: boolean;
+  paused: boolean;
+  avatar: React.ReactNode;
+  onGo: (view: View) => void;
+}) {
+  const t = createTranslator(language);
+  return (
+    <header className="app-bar">
+      <DynamicSwitcher householdId={householdId} name={name} language={language} />
+      <div className="app-bar-actions">
+        <button
+          type="button"
+          className="icon-button bell"
+          aria-label={t('notices.title')}
+          aria-pressed={view === 'notices'}
+          onClick={() => onGo('notices')}
+        >
+          <Icon name="bell" />
+          {unread && <span className="dot" aria-label={t('notices.unread')} />}
+        </button>
+        <button
+          type="button"
+          className={'icon-button shield' + (paused ? ' alert' : '')}
+          aria-label={t('workspace.safety')}
+          aria-pressed={view === 'safety'}
+          onClick={() => onGo('safety')}
+        >
+          <Icon name="shield" />
+        </button>
+        {avatar}
+      </div>
+    </header>
+  );
+}
+/** Four tabs with the add button in the middle; a side rail from 900 px (style.css). */
+function BottomNav({
+  current,
+  label,
+  language,
+  unreadTasks,
+  onGo,
+  onAdd,
+}: {
+  current: Tab;
+  label: (item: {tab: Tab; label: MessageKey}) => string;
+  language: string;
+  unreadTasks: boolean;
+  onGo: (view: View) => void;
+  onAdd: () => void;
+}) {
+  const t = createTranslator(language);
+  return (
+    <nav className="bottom-nav" aria-label={t('workspace.navigation')}>
+      {tabs.map((item, index) => (
+        <React.Fragment key={item.tab}>
+          {index === 2 && (
+            <button type="button" className="nav-add" onClick={onAdd}>
+              <Icon name="plus" />
+              <span>{t('workspace.add')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            aria-current={current === item.tab ? 'page' : undefined}
+            onClick={() => onGo(item.view)}
+          >
+            <Icon name={item.icon} />
+            <span>{label(item)}</span>
+            {item.tab === 'tasks' && unreadTasks && <span className="dot" aria-label={t('inbox.unreadBadge')} />}
+          </button>
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+}
+
 function HouseholdWorkspaceView({
   householdId,
   session,
@@ -472,11 +570,8 @@ function HouseholdWorkspaceView({
   const h = data?.household,
     blocked = busy || !!draft,
     safety = h ? {epoch: h.epoch, memberEpoch: h.memberEpoch} : {};
-  const tabLabel = (item: {tab: Tab; label: MessageKey}) =>
-    ((item.tab === 'tasks' || item.tab === 'dynamic') && terms?.terms?.[item.tab]) || t(item.label);
-  // The custom names for routines and library now name their entries in the Dynamic menu.
-  const viewLabel = (v: View) =>
-    (v === 'habits' && terms?.terms?.routines) || (v === 'rules' && terms?.terms?.library) || t(labels[v]);
+  const tabLabel = (item: {tab: Tab; label: MessageKey}) => customTabLabel(item.tab, terms?.terms) || t(item.label),
+    viewLabel = (v: View) => customViewLabel(v, terms?.terms) || t(labels[v]);
   const subjects = (authority.data?.powers ?? []).length > 0 || (exchange.data?.people ?? []).some(p => p.subject);
   function go(value: View) {
     navigate('/households/' + householdId + (value === 'home' ? '' : '?view=' + value));
@@ -587,33 +682,16 @@ function HouseholdWorkspaceView({
   }
   return (
     <div className="workspace" data-view={view}>
-      <header className="app-bar">
-        <DynamicSwitcher householdId={householdId} name={h?.name ?? t('workspace.loading')} language={language} />
-        <div className="app-bar-actions">
-          <button
-            type="button"
-            className="icon-button bell"
-            aria-label={t('notices.title')}
-            aria-pressed={view === 'notices'}
-            onClick={() => go('notices')}
-          >
-            <Icon name="bell" />
-            {(!!notices?.unread || !!data?.hasUnreadTaskInbox) && (
-              <span className="dot" aria-label={t('notices.unread')} />
-            )}
-          </button>
-          <button
-            type="button"
-            className={'icon-button shield' + (h?.status === 'paused' ? ' alert' : '')}
-            aria-label={t('workspace.safety')}
-            aria-pressed={view === 'safety'}
-            onClick={() => go('safety')}
-          >
-            <Icon name="shield" />
-          </button>
-          {avatar}
-        </div>
-      </header>
+      <AppBar
+        householdId={householdId}
+        name={h?.name ?? t('workspace.loading')}
+        language={language}
+        view={view}
+        unread={!!notices?.unread || !!data?.hasUnreadTaskInbox}
+        paused={h?.status === 'paused'}
+        avatar={avatar}
+        onGo={go}
+      />
       {sub && (
         <div className="sub-bar">
           <button type="button" className="icon-button" aria-label={t('nav.back')} onClick={back}>
@@ -1325,25 +1403,14 @@ function HouseholdWorkspaceView({
         </Layer>
       )}
       {pending && <UndoToast message={pending.message} undoLabel={t('tasks.undo')} onUndo={undo} />}
-      <nav className="bottom-nav" aria-label={t('workspace.navigation')}>
-        {tabs.map((item, index) => (
-          <React.Fragment key={item.tab}>
-            {index === 2 && (
-              <button type="button" className="nav-add" onClick={() => setAdding('menu')}>
-                <Icon name="plus" />
-                <span>{t('workspace.add')}</span>
-              </button>
-            )}
-            <button type="button" aria-current={tab === item.tab ? 'page' : undefined} onClick={() => go(item.view)}>
-              <Icon name={item.icon} />
-              <span>{tabLabel(item)}</span>
-              {item.tab === 'tasks' && data?.hasUnreadTaskInbox && (
-                <span className="dot" aria-label={t('inbox.unreadBadge')} />
-              )}
-            </button>
-          </React.Fragment>
-        ))}
-      </nav>
+      <BottomNav
+        current={tab}
+        label={tabLabel}
+        language={language}
+        unreadTasks={!!data?.hasUnreadTaskInbox}
+        onGo={go}
+        onAdd={() => setAdding('menu')}
+      />
       {adding && (
         <Sheet
           title={t(
