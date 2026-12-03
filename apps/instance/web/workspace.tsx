@@ -40,6 +40,7 @@ import {AutomationsView} from './automations.js';
 import {AttachedAutomationEditor} from './attached-automation.js';
 import {TemplatesView} from './templates.js';
 import {TodayHeader} from './today-header.js';
+import {TimeMark} from './time-mark.js';
 import type {AuthorityResult} from '../../../packages/auth/authority.js';
 import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 type View =
@@ -650,6 +651,7 @@ function HouseholdWorkspaceView({
         onLeft={task.state !== 'archived' && !blocked ? () => later(task, 'taskArchive') : undefined}
         leftLabel={t('workspace.archive')}
       >
+        {compact && <TimeMark due={task.dueAt} format={format} timeZone={h?.timeZone ?? 'UTC'} language={language} />}
         <button
           type="button"
           className="row-main"
@@ -669,7 +671,7 @@ function HouseholdWorkspaceView({
               ]
                 .filter(Boolean)
                 .join(t('catalog.separator'))}
-              {task.dueAt && (
+              {task.dueAt && !compact && (
                 <>
                   {t('catalog.separator')}
                   <time dateTime={task.dueAt}>{formatTime(new Date(task.dueAt), format, h?.timeZone ?? 'UTC')}</time>
@@ -870,6 +872,8 @@ function HouseholdWorkspaceView({
               csrfToken={session.csrfToken}
               language={language}
               reload={exchangeReload + refresh}
+              format={format}
+              timeZone={h.timeZone}
             />
             <div className="section-head">
               <h2>{t('workspace.todo')}</h2>
@@ -878,7 +882,7 @@ function HouseholdWorkspaceView({
               </button>
             </div>
             {today.length ? (
-              <ul className="card-list">{today.map(task => row(task, true))}</ul>
+              <ul className="card-list timeline">{today.map(task => row(task, true))}</ul>
             ) : (
               <div className="empty-card">
                 <p>{t('workspace.nothingDue')}</p>

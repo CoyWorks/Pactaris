@@ -319,3 +319,23 @@ fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .today .card-list>li+li{border-top:1px solid var(--line)}
 @media(max-width:360px){.app-bar .points-pill{display:none}}
 @media(prefers-reduced-motion:reduce){.ring-fill{transition:none}}
+
+/* Layout proposal, step 3: the shop as tiles, the points seal and a timeline on Today. */
+.points-hero{display:flex;align-items:center;gap:1rem;padding:1rem;margin:0 0 1rem;background:var(--surface);border:1px solid var(--outline);border-radius:22px}
+.points-seal{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;height:84px;border-radius:42px;border:3px solid var(--accent)}
+.points-seal strong{font-family:var(--heading-font);font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}.points-seal span{font-size:.72rem;color:var(--muted);margin-top:2px}
+.reward-tiles{list-style:none;margin:0 0 1rem;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.reward-tile{display:flex;flex-direction:column;gap:.5rem;padding:.75rem;background:var(--surface);border:1px solid var(--line);border-radius:20px;min-width:0}
+.reward-tile .grow{display:flex;flex-direction:column;gap:.15rem;min-width:0;overflow-wrap:anywhere}
+.reward-tile .muted{font-size:.8rem}
+.reward-tile>button,.reward-tile .row-actions button{width:100%}
+.reward-tile .row-actions{display:grid;gap:.4rem}
+.price-badge{align-self:flex-start;padding:.2rem .6rem;border-radius:10px;background:var(--chip);color:var(--accent);font-family:var(--heading-font);font-weight:700;font-size:.82rem;font-variant-numeric:tabular-nums}
+@media(min-width:900px){.reward-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* A timeline: a short time on the left of each card. */
+.timeline{position:relative}
+.today .card-list.timeline>li .swipe-content,.menu.timeline>li>button{display:flex;align-items:center;gap:.75rem}
+.when{flex:none;width:3.4rem;font-family:var(--heading-font);font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);text-align:left}
+.when.today{color:var(--accent)}.when.late{color:var(--danger)}
+
+.card-list.timeline .when{margin-left:1rem}

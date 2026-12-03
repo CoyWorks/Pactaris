@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {createTranslator, type MessageKey} from '../../../packages/i18n/index.js';
 import type {PartnerSummary, PartnerState} from '../../../packages/auth/partner.js';
 import {Icon, navigate} from './navigation.js';
+import {TimeMark} from './time-mark.js';
 
 // States in which the assignee still has something to do, and the state a reviewer acts on.
 const forYou: readonly PartnerState[] = ['assigned', 'offered', 'accepted', 'in_progress', 'changes_requested'];
@@ -27,11 +28,15 @@ export function TodaySharedTasks({
   csrfToken,
   language,
   reload,
+  format,
+  timeZone,
 }: {
   householdId: string;
   csrfToken: string;
   language: string;
   reload: number;
+  format: string;
+  timeZone: string;
 }) {
   const t = createTranslator(language),
     [tasks, setTasks] = useState<PartnerSummary[]>();
@@ -67,6 +72,7 @@ export function TodaySharedTasks({
   const row = (task: PartnerSummary) => (
     <li key={task.taskId}>
       <button type="button" onClick={() => open(task.taskId)}>
+        <TimeMark due={task.dueAt} format={format} timeZone={timeZone} language={language} />
         <span className="grow">
           <span className="row-title">{task.title}</span>
           <span className="muted">
@@ -86,7 +92,7 @@ export function TodaySharedTasks({
           <div className="section-head">
             <h2>{t('today.shared.reviewTitle')}</h2>
           </div>
-          <ul className="menu">{review.map(row)}</ul>
+          <ul className="menu timeline">{review.map(row)}</ul>
         </>
       )}
       {!!mine.length && (
@@ -94,7 +100,7 @@ export function TodaySharedTasks({
           <div className="section-head">
             <h2>{t('today.shared.mineTitle')}</h2>
           </div>
-          <ul className="menu">{mine.map(row)}</ul>
+          <ul className="menu timeline">{mine.map(row)}</ul>
         </>
       )}
     </>
