@@ -110,6 +110,12 @@ type Parameters = {
   'shop.cost': {points: string};
   'shop.limitUsed': {used: string; limit: string};
   'shop.perWeek': {limit: string};
+  'templates.goal': {mode: string; target: number; period: string};
+  'templates.points': {points: number};
+  'templates.version': {version: number};
+  'templates.add': {count: number};
+  'templates.added': {count: number};
+  'templates.undo': {count: number};
 };
 export function t<K extends MessageKey>(
   key: K,

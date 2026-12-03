@@ -23,6 +23,7 @@ Updated 1 December 2026. Current user decisions override earlier planning altern
 | User experience | Guide people through app workflows in plain language, one decision at a time; explain the result before saving. See [ADR 0002](adr/0002-guided-user-experience.md). |
 | Dom reads limits | Every Dom with a right over a person reads their safeword, hard/soft limits, aftercare and blocked activities, read-only. Visible by default; the person hides fields per choice (owner, 2 December 2026). See [CONSENT_SAFETY.md](CONSENT_SAFETY.md). |
 | Webhook notifications | Everyone sets up their own notifications and destinations; no approval from the other people involved is needed (owner, 2 December 2026). Proof photos/videos, agreements, limits and play sessions are never sent. See [WEBHOOKS.md](WEBHOOKS.md). |
+| Templates | Curated first-party templates only, free on every plan; a later template marketplace is separate work. Each template holds one kind: rules and protocols, habits, or rewards and punishments; automation rules are not in templates. Every Dom may apply a habit template for a sub they may set habits for (owner, 3 December 2026). See [TEMPLATES.md](TEMPLATES.md). |
 
 ## To resolve during implementation
 
