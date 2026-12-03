@@ -1998,5 +1998,7 @@
   "today.greetingNamed": "{part, select, morning {Good morning, {name}} afternoon {Good afternoon, {name}} other {Good evening, {name}}}",
   "workspace.pointsBalance": "{points} points",
   "today.goal": "{mode, select, minimum {At least} other {At most}} {target, number} {period, select, daily {a day} weekly {a week} other {on its day}}",
-  "today.ringCount": "{count}/{target}"
+  "today.ringCount": "{count}/{target}",
+  "shop.pointsUnit": "points",
+  "today.anytime": "Any time"
 }

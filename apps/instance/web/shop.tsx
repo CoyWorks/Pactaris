@@ -267,20 +267,23 @@ export function ShopView({
       {(offers.length > 0 || purchases.length > 0 || !isDom) && (
         <>
           <h3>{t('shop.spend')}</h3>
-          <p className="muted">
-            {t('authority.balance')} <strong>{number.format(balance)}</strong>
-          </p>
-          {!data.canSpend && <p className="muted">{t('shop.spendingOff')}</p>}
-          <ul className="card-list">
+          <div className="points-hero">
+            <span className="points-seal">
+              <strong>{number.format(balance)}</strong>
+              <span>{t('shop.pointsUnit')}</span>
+            </span>
+            <span className="muted">{data.canSpend ? t('authority.balance') : t('shop.spendingOff')}</span>
+          </div>
+          <ul className="reward-tiles">
             {offers.map(offer => {
               const reason = blocked(offer);
               return (
-                <li key={offer.itemId} className="shop-row">
+                <li key={offer.itemId} className="reward-tile">
+                  <span className="price-badge">{t('shop.cost', {points: number.format(offer.points)})}</span>
                   <span className="grow">
                     <span className="row-title">{offer.title}</span>
                     <span className="muted">
                       {[
-                        t('shop.cost', {points: number.format(offer.points)}),
                         offer.holderName,
                         offer.weeklyLimit !== null &&
                           t('shop.limitUsed', {used: String(offer.usedThisWeek), limit: String(offer.weeklyLimit)}),
