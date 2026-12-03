@@ -355,3 +355,18 @@ fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .color-option{width:44px;min-height:44px;border-radius:22px}
 .color-option:has(input:checked){box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}
 
+/* Layout proposal, step 4: the Dom's view of one person at a time. */
+.people-strip{display:flex;gap:.75rem;overflow-x:auto;padding:.25rem .1rem .75rem;margin:0 0 .5rem}
+.people-strip button{flex:none;display:flex;flex-direction:column;align-items:center;gap:.3rem;width:4.25rem;padding:0;background:none;border:0;color:var(--subtle);font-size:.78rem;font-weight:600;min-height:0}
+.people-face{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:18px;background:var(--surface-2);border:2px solid var(--outline);color:var(--text);font-family:var(--heading-font);font-size:1.15rem;font-weight:700}
+.people-strip button[aria-selected=true]{color:var(--text)}.people-strip button[aria-selected=true] .people-face{border-color:var(--accent)}
+.people-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-view .person-card{background:none;padding:0}
+.person-head{display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem}
+.person-head strong{display:block;font-family:var(--heading-font);font-size:1.45rem}
+.person-view .points-stepper{background:var(--surface);border:1px solid var(--outline);border-radius:22px;padding:.75rem 1rem}
+.person-view .habit-tiles,.person-view .menu{margin-top:1rem}
+.person-view .workspace-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:1rem}
+.person-view .workspace-actions>button,.person-view .workspace-actions>*>button{width:100%;min-height:52px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+@media(min-width:900px){.person-view .workspace-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
