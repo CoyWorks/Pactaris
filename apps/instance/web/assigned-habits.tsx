@@ -6,6 +6,7 @@ import {createTranslator, type MessageKey} from '../../../packages/i18n/index.js
 import type {AssignedHabit, AuthorityResult, HabitFields} from '../../../packages/auth/authority.js';
 import {Hint, Icon, Layer} from './navigation.js';
 import {authoritySend} from './authority.js';
+import {ProgressRing} from './progress-ring.js';
 import {PlanAlert, PlanPaused, usePlanFrozen} from './plans.js';
 import {AttachedAutomationEditor} from './attached-automation.js';
 import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
@@ -301,8 +302,30 @@ export function TodayAssignedHabits({
       <div className="habit-tiles">
         {mine.map(habit => (
           <div className="habit-tile" key={habit.habitId}>
+            <div className="tile-top">
+              <ProgressRing
+                language={language}
+                count={habit.currentTotal}
+                target={habit.target}
+                over={habit.mode === 'maximum' && habit.currentTotal > habit.target}
+                label={t(habit.mode === 'minimum' ? 'habits.progressMin' : 'habits.progressMax', {
+                  count: String(habit.currentTotal),
+                  target: String(habit.target),
+                })}
+              />
+              <button
+                type="button"
+                className="icon-button add-one"
+                disabled={!!busy || !habit.canRecord}
+                aria-label={t('today.addOne', {title: habit.title})}
+                onClick={() => {
+                  void add(habit);
+                }}
+              >
+                <Icon name="plus" />
+              </button>
+            </div>
             <span className="habit-name">{habit.title}</span>
-            <Progress habit={habit} language={language} />
             <span className="muted">
               {[
                 habit.holderName,
@@ -325,17 +348,6 @@ export function TodayAssignedHabits({
               language={language}
               onChanged={onChanged}
             />
-            <button
-              type="button"
-              className="icon-button add-one"
-              disabled={!!busy || !habit.canRecord}
-              aria-label={t('today.addOne', {title: habit.title})}
-              onClick={() => {
-                void add(habit);
-              }}
-            >
-              <Icon name="plus" />
-            </button>
           </div>
         ))}
       </div>

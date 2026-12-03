@@ -1993,5 +1993,10 @@
   "templates.undone": "Everything this template added is archived.",
   "templates.undoPartial": "Some items could not be archived. Archive them in their own section.",
   "templates.undo": "{count, plural, one {Undo: archive # item} other {Undo: archive # items}}",
-  "workspace.rewardsTab": "Rewards"
+  "workspace.rewardsTab": "Rewards",
+  "today.greeting": "{part, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}",
+  "today.greetingNamed": "{part, select, morning {Good morning, {name}} afternoon {Good afternoon, {name}} other {Good evening, {name}}}",
+  "workspace.pointsBalance": "{points} points",
+  "today.goal": "{mode, select, minimum {At least} other {At most}} {target, number} {period, select, daily {a day} weekly {a week} other {on its day}}",
+  "today.ringCount": "{count}/{target}"
 }

@@ -39,6 +39,8 @@ import {PlanNotice, PlanPanel, PlanAlert} from './plans.js';
 import {AutomationsView} from './automations.js';
 import {AttachedAutomationEditor} from './attached-automation.js';
 import {TemplatesView} from './templates.js';
+import {TodayHeader} from './today-header.js';
+import type {AuthorityResult} from '../../../packages/auth/authority.js';
 import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 type View =
   | 'calendar'
@@ -214,6 +216,15 @@ export function HouseholdWorkspace(props: Parameters<typeof HouseholdWorkspaceVi
     </PlanHorizonProvider>
   );
 }
+/** A sub's own balance, shown in the top bar while they have an active Dom link; it opens the shop. */
+function subPoints(authority: AuthorityResult | undefined, format: string) {
+  if (
+    !authority?.links?.some(link => link.role === 'sub' && link.state === 'active') ||
+    authority.myPoints === undefined
+  )
+    return undefined;
+  return new Intl.NumberFormat(format).format(BigInt(authority.myPoints));
+}
 /** Dynamic switcher, notifications, the safety shield (always visible) and the profile avatar. */
 function AppBar({
   householdId,
@@ -224,6 +235,7 @@ function AppBar({
   paused,
   avatar,
   onGo,
+  points,
 }: {
   householdId: string;
   name: string;
@@ -232,6 +244,7 @@ function AppBar({
   unread: boolean;
   paused: boolean;
   avatar: React.ReactNode;
+  points?: string;
   onGo: (view: View) => void;
 }) {
   const t = createTranslator(language);
@@ -239,6 +252,17 @@ function AppBar({
     <header className="app-bar">
       <DynamicSwitcher householdId={householdId} name={name} language={language} />
       <div className="app-bar-actions">
+        {points !== undefined && (
+          <button
+            type="button"
+            className="points-pill"
+            aria-label={t('workspace.pointsBalance', {points})}
+            onClick={() => onGo('shop')}
+          >
+            <span className="points-mark" aria-hidden="true" />
+            {points}
+          </button>
+        )}
         <button
           type="button"
           className="icon-button bell"
@@ -690,6 +714,7 @@ function HouseholdWorkspaceView({
         unread={!!notices?.unread || !!data?.hasUnreadTaskInbox}
         paused={h?.status === 'paused'}
         avatar={avatar}
+        points={subPoints(authority.data, format)}
         onGo={go}
       />
       {sub && (
@@ -743,14 +768,7 @@ function HouseholdWorkspaceView({
         )}
         {h && view === 'home' && (
           <section className="plain today">
-            <p className="muted">
-              {new Intl.DateTimeFormat(format, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                timeZone: h.timeZone,
-              }).format(new Date())}
-            </p>
+            <TodayHeader name={session.account.displayName} language={language} format={format} timeZone={h.timeZone} />
             {h.status === 'paused' && (
               <p className="notice" role="status">
                 {t('consent.householdPaused')}
@@ -804,13 +822,6 @@ function HouseholdWorkspaceView({
               reload={exchangeReload + ':' + refresh + ':' + habitsReload}
               onOpen={() => go('calendar')}
             />
-            {authority.data?.links?.some(link => link.role === 'sub' && link.state === 'active') &&
-              authority.data.myPoints !== undefined && (
-                <section className="person-card">
-                  <h2>{t('inbox.balance')}</h2>
-                  <strong>{new Intl.NumberFormat(format).format(BigInt(authority.data.myPoints))}</strong>
-                </section>
-              )}
             {!!authority.data?.links?.some(link => link.role === 'dom' && link.state === 'active') && (
               <section>
                 <h2>{t('authority.yourSubs')}</h2>
