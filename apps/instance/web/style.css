@@ -38,7 +38,7 @@ summary{cursor:pointer;padding:.6rem 0;color:var(--accent);min-height:44px;displ
 /* App bar, avatar and sub navigation. */
 .app-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem 0;background:var(--bg)}
 .app-bar h1{font-size:1.15rem;margin:0;flex:1}
-.app-bar-actions{display:flex;gap:.5rem;flex:none}
+.app-bar-actions{display:flex;gap:.35rem;flex:none}
 .title-button{display:flex;align-items:center;gap:.5rem;min-height:44px;min-width:0;padding:0 .25rem 0 0;background:none;border:0;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem}
 .title-button .switcher-mark{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--surface-2);border:1px solid var(--outline);color:var(--accent);font-family:var(--heading-font);font-size:.8rem}
 .title-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title-button .icon{color:var(--muted);width:18px}
@@ -122,8 +122,10 @@ main.app{padding:0 1rem calc(var(--nav-height) + 6rem)}
 .empty-card{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;background:var(--surface);border-radius:var(--radius);padding:1rem}
 .empty-card p{margin:0}.empty-card button{background:none;border-color:var(--outline);color:var(--accent)}
 .habit-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
-.habit-tile{position:relative;display:flex;flex-direction:column;gap:.5rem;background:var(--surface);border-radius:var(--radius);padding:.9rem 3.25rem .9rem .9rem;min-height:96px}
-.habit-name{font-size:.9rem;overflow-wrap:anywhere}.habit-count{font-weight:700;font-size:1.15rem}
+.habit-tile{position:relative;display:flex;flex-direction:column;gap:.35rem;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:.75rem;min-height:96px}
+.tile-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.25rem}
+.habit-tile .tile-top .add-one{position:static;width:44px;height:44px;border-radius:14px;border:1px solid var(--outline);background:var(--surface-2)}
+.habit-name{font-size:.92rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.habit-tile .muted{font-size:.78rem}.habit-count{font-weight:700;font-size:1.15rem}
 .bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .3s ease}
 .add-one{position:absolute;top:.5rem;right:.5rem;background:var(--chip);color:var(--accent)}
 .skeleton{display:grid;gap:.6rem;padding:.5rem 0}
@@ -230,7 +232,7 @@ fieldset.picker{border:0;padding:0;margin:.25rem 0}fieldset.picker legend{font-s
 button.sign-out{gap:.5rem;background:none;border-color:var(--danger-line);color:var(--danger);margin-bottom:.25rem}
 .sessions li{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.75rem 1rem}
 .session-actions{display:flex;gap:.5rem}
-.switcher{position:relative;min-width:0}
+.switcher{position:relative;flex:1 1 auto;min-width:0}.switcher .title-button{max-width:100%}
 .switcher-menu{position:absolute;left:0;top:calc(100% + .25rem);z-index:20;min-width:16rem;max-width:min(22rem,90vw);max-height:60vh;overflow:auto;list-style:none;margin:0;padding:.25rem;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px var(--shadow)}
 .switcher-menu li+li{border-top:1px solid var(--line)}
 .switcher-menu button{width:100%;display:flex;align-items:center;gap:.6rem;min-height:48px;padding:.5rem .75rem;background:none;border:0;border-radius:10px;color:var(--text);text-align:left;font-weight:400}
@@ -300,3 +302,20 @@ fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .integration-settings .card-list>li>div{width:100%;min-width:0;overflow-wrap:anywhere}
 .integration-settings button{margin:.25rem .4rem .25rem 0}
 .webhook-history{overflow-x:auto;max-width:100%}.webhook-history table{width:100%;border-collapse:collapse;font-size:.85rem}.webhook-history th,.webhook-history td{padding:.5rem;text-align:left;border-bottom:1px solid var(--line)}.webhook-history td:first-child{overflow-wrap:anywhere;min-width:9rem}.webhook-history td span{display:block;color:var(--muted)}
+
+/* Layout proposal, step 2: Today heading, points in the top bar, habit rings and separate task cards. */
+.today-header h1{margin:.25rem 0 .1rem;font-size:1.75rem}.today-header p{margin:0 0 .5rem}
+.points-pill{display:inline-flex;align-items:center;gap:.4rem;min-height:36px;padding:0 .8rem;border-radius:18px;border:1px solid var(--outline);background:var(--surface-2);color:var(--text);font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums;align-self:center}
+.points-mark{width:8px;height:8px;border-radius:4px;background:var(--accent)}
+.ring{position:relative;display:inline-flex;width:56px;height:56px;flex:none}
+.ring svg{width:56px;height:56px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}.ring-track{stroke:var(--line)}
+.ring-fill{stroke:var(--accent);stroke-linecap:round;transition:stroke-dasharray .3s ease}
+.ring.over .ring-fill{stroke:var(--danger)}
+.ring-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--heading-font);font-weight:700;font-size:.85rem;font-variant-numeric:tabular-nums}
+.ring.full .ring-count{color:var(--accent)}
+.today .card-list{display:grid;gap:.5rem;background:none;overflow:visible}
+.today .card-list>li{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.today .card-list>li+li{border-top:1px solid var(--line)}
+@media(max-width:360px){.app-bar .points-pill{display:none}}
+@media(prefers-reduced-motion:reduce){.ring-fill{transition:none}}

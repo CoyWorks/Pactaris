@@ -3,6 +3,7 @@ import {createTranslator, type MessageKey} from '../../../packages/i18n/index.js
 import type {RoutineDetail, RoutineResult} from '../../../packages/auth/routines.js';
 import {post} from './quick-add.js';
 import {Icon, Layer} from './navigation.js';
+import {ProgressRing} from './progress-ring.js';
 const shown = 4;
 /** Today's active habits with their current period total. Loaded when Today opens, not polled. */
 export function TodayHabits({
@@ -133,17 +134,16 @@ export function TodayHabits({
         </div>
       ) : (
         <div className="habit-tiles">
-          {habits.map(habit => {
-            const percent = Math.min(100, Math.round((habit.periodTotal / Math.max(1, habit.target)) * 100));
-            return (
-              <div className="habit-tile" key={habit.routineId}>
-                <span className="habit-name">{habit.title}</span>
-                <span className="habit-count">
-                  {t('today.progress', {count: String(habit.periodTotal), target: String(habit.target)})}
-                </span>
-                <span className="bar" aria-hidden="true">
-                  <span style={{width: percent + '%'}} />
-                </span>
+          {habits.map(habit => (
+            <div className="habit-tile" key={habit.routineId}>
+              <div className="tile-top">
+                <ProgressRing
+                  language={language}
+                  count={habit.periodTotal}
+                  target={habit.target}
+                  over={habit.mode === 'maximum' && habit.periodTotal > habit.target}
+                  label={t('today.progress', {count: String(habit.periodTotal), target: String(habit.target)})}
+                />
                 <button
                   type="button"
                   className="icon-button add-one"
@@ -156,8 +156,12 @@ export function TodayHabits({
                   <Icon name="plus" />
                 </button>
               </div>
-            );
-          })}
+              <span className="habit-name">{habit.title}</span>
+              <span className="muted">
+                {t('today.goal', {mode: habit.mode, target: habit.target, period: habit.period})}
+              </span>
+            </div>
+          ))}
         </div>
       )}
       {error && <p role="alert">{t(error)}</p>}

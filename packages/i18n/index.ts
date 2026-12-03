@@ -110,6 +110,11 @@ type Parameters = {
   'shop.cost': {points: string};
   'shop.limitUsed': {used: string; limit: string};
   'shop.perWeek': {limit: string};
+  'today.ringCount': {count: number; target: number};
+  'today.goal': {mode: string; target: number; period: string};
+  'today.greeting': {part: string};
+  'today.greetingNamed': {part: string; name: string};
+  'workspace.pointsBalance': {points: string};
   'templates.goal': {mode: string; target: number; period: string};
   'templates.points': {points: number};
   'templates.version': {version: number};
