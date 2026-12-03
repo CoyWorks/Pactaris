@@ -1235,7 +1235,7 @@ export function createGatewayApp(
     }
     const placements = await store.placements(session.account.id, after as string | undefined),
       page = placements.slice(0, 25);
-    const result: Array<{id: string; name: string}> = [];
+    const result: Array<{id: string; name: string; icon?: string | null; iconColor?: string | null}> = [];
     let partial = false;
     for (let start = 0; start < page.length; start += 5) {
       const responses = await Promise.allSettled(
@@ -1243,7 +1243,13 @@ export function createGatewayApp(
       );
       for (const r of responses) {
         if (r.status === 'rejected') partial = true;
-        else if (r.value) result.push({id: r.value.id, name: r.value.name});
+        else if (r.value)
+          result.push({
+            id: r.value.id,
+            name: r.value.name,
+            icon: r.value.icon ?? null,
+            iconColor: r.value.iconColor ?? null,
+          });
       }
     }
     res.json({households: result, partial, nextCursor: placements.length > 25 ? page.at(-1)!.householdId : null});
@@ -1267,7 +1273,7 @@ export function createGatewayApp(
         res.status(404).json({code: 'not_found', messageKey: 'errors.notFound'});
         return;
       }
-      res.json({id: summary.id, name: summary.name});
+      res.json({id: summary.id, name: summary.name, icon: summary.icon ?? null, iconColor: summary.iconColor ?? null});
     } catch {
       res.status(503).json({code: 'unavailable', messageKey: 'errors.unavailable'});
     }

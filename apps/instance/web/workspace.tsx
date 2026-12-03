@@ -41,6 +41,8 @@ import {AttachedAutomationEditor} from './attached-automation.js';
 import {TemplatesView} from './templates.js';
 import {TodayHeader} from './today-header.js';
 import {TimeMark} from './time-mark.js';
+import {HouseholdIconPicker, HouseholdMark, type IconChoice} from './household-icon.js';
+import {isHouseholdColor, isHouseholdIcon} from '../../../packages/auth/household-icon.js';
 import type {AuthorityResult} from '../../../packages/auth/authority.js';
 import type {AttachedAutomationConfig} from '../../../packages/auth/automation.js';
 type View =
@@ -217,6 +219,74 @@ export function HouseholdWorkspace(props: Parameters<typeof HouseholdWorkspaceVi
     </PlanHorizonProvider>
   );
 }
+type SettingsDraft = {name: string; timeZone: string; version: string} & IconChoice;
+/** The settings form's starting values; a dynamic without an icon (or with an unknown one) shows the initial. */
+function settingsOf(h: NonNullable<WorkspaceResult['household']>): SettingsDraft {
+  const chosen = isHouseholdIcon(h.icon) && isHouseholdColor(h.iconColor);
+  return {
+    name: h.name,
+    timeZone: h.timeZone,
+    version: h.version,
+    icon: chosen ? (h.icon as IconChoice['icon']) : null,
+    iconColor: chosen ? (h.iconColor as IconChoice['iconColor']) : null,
+  };
+}
+/** The dynamic's name, time zone and icon; owners and administrators only. */
+function SettingsForm({
+  household: h,
+  draft,
+  blocked,
+  language,
+  onDraft,
+  onSave,
+}: {
+  household: NonNullable<WorkspaceResult['household']>;
+  draft: SettingsDraft | undefined;
+  blocked: boolean;
+  language: string;
+  onDraft: (update: (old: SettingsDraft | undefined) => SettingsDraft) => void;
+  onSave: (value: SettingsDraft) => void;
+}) {
+  const t = createTranslator(language),
+    current = draft ?? settingsOf(h);
+  return (
+    <form
+      onSubmit={e => {
+        e.preventDefault();
+        onSave(current);
+      }}
+    >
+      <label>
+        {t('onboarding.name')}
+        <input
+          required
+          maxLength={120}
+          disabled={blocked}
+          value={current.name}
+          onChange={e => onDraft(old => ({...(old ?? settingsOf(h)), name: e.target.value}))}
+        />
+      </label>
+      <TimeZoneField
+        language={language}
+        label="workspace.timeZone"
+        disabled={blocked}
+        value={current.timeZone}
+        onChange={zone => onDraft(old => ({...(old ?? settingsOf(h)), timeZone: zone}))}
+      />
+      <Hint label={t('hint.more')}>{t('workspace.timeZoneHelp')}</Hint>
+      <HouseholdIconPicker
+        name={current.name}
+        value={current}
+        disabled={blocked}
+        language={language}
+        onChange={choice => onDraft(old => ({...(old ?? settingsOf(h)), ...choice}))}
+      />
+      <button type="submit" disabled={blocked}>
+        {t('workspace.saveSettings')}
+      </button>
+    </form>
+  );
+}
 /** A sub's own balance, shown in the top bar while they have an active Dom link; it opens the shop. */
 function subPoints(authority: AuthorityResult | undefined, format: string) {
   if (
@@ -237,9 +307,13 @@ function AppBar({
   avatar,
   onGo,
   points,
+  icon,
+  iconColor,
 }: {
   householdId: string;
   name: string;
+  icon?: string | null;
+  iconColor?: string | null;
   language: string;
   view: View;
   unread: boolean;
@@ -251,7 +325,7 @@ function AppBar({
   const t = createTranslator(language);
   return (
     <header className="app-bar">
-      <DynamicSwitcher householdId={householdId} name={name} language={language} />
+      <DynamicSwitcher householdId={householdId} name={name} language={language} icon={icon} iconColor={iconColor} />
       <div className="app-bar-actions">
         {points !== undefined && (
           <button
@@ -386,7 +460,7 @@ function HouseholdWorkspaceView({
     [notice, setNotice] = useState<MessageKey>(),
     [draft, setDraft] = useState<Draft>(),
     [editor, setEditor] = useState<{fields: TaskFields; taskId?: string; version?: string}>(),
-    [settings, setSettings] = useState<{name: string; timeZone: string; version: string}>();
+    [settings, setSettings] = useState<SettingsDraft>();
   useFleetingNotice(notice, () => setNotice(undefined));
   const [pointsDraft, setPointsDraft] = useState<PointsSettings & {version: string}>();
   const activeWrite = useRef(false),
@@ -717,6 +791,8 @@ function HouseholdWorkspaceView({
         paused={h?.status === 'paused'}
         avatar={avatar}
         points={subPoints(authority.data, format)}
+        icon={h?.icon}
+        iconColor={h?.iconColor}
         onGo={go}
       />
       {sub && (
@@ -1055,9 +1131,7 @@ function HouseholdWorkspaceView({
         {view === 'dynamic' && h && (
           <section className="plain">
             <div className="dynamic-card">
-              <span className="badge-letter" aria-hidden="true">
-                {h.name.trim().slice(0, 1).toUpperCase()}
-              </span>
+              <HouseholdMark name={h.name} icon={h.icon} color={h.iconColor} size="large" />
               <span className="grow">
                 <strong>{h.name}</strong>
                 <span className="muted">
@@ -1244,49 +1318,20 @@ function HouseholdWorkspaceView({
               timeZone={h.timeZone}
             />
             {h.canEdit ? (
-              <form
-                onSubmit={e => {
-                  e.preventDefault();
-                  const current = settings ?? {name: h.name, timeZone: h.timeZone, version: h.version};
+              <SettingsForm
+                household={h}
+                draft={settings}
+                blocked={blocked}
+                language={language}
+                onDraft={setSettings}
+                onSave={current =>
                   void change('settingsUpdate', {
                     ...current,
                     name: current.name.trim(),
                     timeZone: current.timeZone.trim(),
-                  });
-                }}
-              >
-                <label>
-                  {t('onboarding.name')}
-                  <input
-                    required
-                    maxLength={120}
-                    disabled={blocked}
-                    value={settings?.name ?? h.name}
-                    onChange={e =>
-                      setSettings(old => ({
-                        ...(old ?? {name: h.name, timeZone: h.timeZone, version: h.version}),
-                        name: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-                <TimeZoneField
-                  language={language}
-                  label="workspace.timeZone"
-                  disabled={blocked}
-                  value={settings?.timeZone ?? h.timeZone}
-                  onChange={zone =>
-                    setSettings(old => ({
-                      ...(old ?? {name: h.name, timeZone: h.timeZone, version: h.version}),
-                      timeZone: zone,
-                    }))
-                  }
-                />
-                <Hint label={t('hint.more')}>{t('workspace.timeZoneHelp')}</Hint>
-                <button type="submit" disabled={blocked}>
-                  {t('workspace.saveSettings')}
-                </button>
-              </form>
+                  })
+                }
+              />
             ) : (
               <p>{t('workspace.settingsDenied')}</p>
             )}

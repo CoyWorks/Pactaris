@@ -960,7 +960,7 @@ test(
         const result = await gatewayGet('/api/households');
         assert.equal(result.status, 200);
         assert.deepEqual(JSON.parse(result.body), {
-          households: [{id: households[0], name: 'Fixture A'}],
+          households: [{id: households[0], name: 'Fixture A', icon: null, iconColor: null}],
           partial: true,
           nextCursor: null,
         });
@@ -4157,6 +4157,58 @@ test(
             assert.equal(ws.data.household.name, 'My configured dynamic');
             assert.equal(ws.data.household.timeZone, 'Europe/Amsterdam');
             assert.equal((await client.summary(wsOwner.id, wsPlacement))!.name, 'My configured dynamic');
+            // The dynamic's icon is one of the curated symbols and colours, set with the other settings.
+            assert.equal(
+              (
+                await wsPost('settingsUpdate', {
+                  name: 'My configured dynamic',
+                  timeZone: 'Europe/Amsterdam',
+                  version: ws.data.household.version,
+                  icon: 'collar',
+                  iconColor: 'rose',
+                })
+              ).status,
+              200,
+            );
+            ws = await wsRead();
+            assert.deepEqual([ws.data.household.icon, ws.data.household.iconColor], ['collar', 'rose']);
+            const iconSummary = (await client.summary(wsOwner.id, wsPlacement))!;
+            assert.deepEqual([iconSummary.icon, iconSummary.iconColor], ['collar', 'rose']);
+            for (const bad of [
+              {icon: 'collar', iconColor: 'neon'},
+              {icon: 'skull', iconColor: 'rose'},
+              {icon: 'collar', iconColor: null},
+            ])
+              assert.equal(
+                (
+                  await wsPost('settingsUpdate', {
+                    name: 'My configured dynamic',
+                    timeZone: 'Europe/Amsterdam',
+                    version: ws.data.household.version,
+                    ...bad,
+                  })
+                ).status,
+                400,
+              );
+            assert.equal(
+              (
+                await wsPost('settingsUpdate', {
+                  name: 'My configured dynamic',
+                  timeZone: 'Europe/Amsterdam',
+                  version: ws.data.household.version,
+                  icon: null,
+                  iconColor: null,
+                })
+              ).status,
+              200,
+            );
+            ws = await wsRead();
+            assert.deepEqual([ws.data.household.icon, ws.data.household.iconColor], [null, null]);
+            assert.equal(
+              (await wsDb.owner.query('SELECT icon FROM pactaris.households WHERE id=$1', [wsHome.householdId])).rows[0]
+                .icon,
+              null,
+            );
             const createId = randomUUID(),
               createBody = {operationId: createId, fields: wsFields, ...(await wsEpoch())};
             assert.equal((await wsPost('taskCreate', createBody)).status, 200);

@@ -862,6 +862,13 @@
       "path": "migrations/instance/0091_erase_webhooks.sql",
       "sha256": "343f6a824a62032482e64b110b8df5dd7a439cf9b916ba8854d90f1cca3bbd99",
       "backwardCompatible": true
+    },
+    {
+      "component": "instance",
+      "id": "0092_household_icon",
+      "path": "migrations/instance/0092_household_icon.sql",
+      "sha256": "eff29fb4d4fbea8286c262ad6cf00009832f9ec5f787d5cbf965017c85c10bae",
+      "backwardCompatible": true
     }
   ]
 }

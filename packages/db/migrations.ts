@@ -209,6 +209,10 @@ export async function migrate(
         await connection.query(
           `GRANT EXECUTE ON FUNCTION pactaris.webhook_manage(uuid,uuid,uuid,text,jsonb,jsonb,text) TO ${role}`,
         );
+      if (entries.some(m => m.id === '0092_household_icon'))
+        await connection.query(
+          `REVOKE ALL ON FUNCTION pactaris.workspace_command_before_icon(uuid,uuid,uuid,uuid,text,jsonb,text) FROM ${role}`,
+        );
       if (entries.some(m => m.id === '0090_points_blocked_activity'))
         await connection.query(
           `REVOKE ALL ON FUNCTION pactaris.authority_command_before_blocks(uuid,uuid,uuid,uuid,text,jsonb,text) FROM ${role}`,

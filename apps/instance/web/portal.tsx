@@ -1,4 +1,5 @@
 import {useSelectorInbox} from './selector-inbox.js';
+import {HouseholdMark} from './household-icon.js';
 import {AccountDisplayName} from './account-display-name.js';
 import {announceSignOut} from './session-invalidation.js';
 import {claimAutoSignIn, forgetSignedIn, rememberSignedIn, signInHref, standalone} from './auto-sign-in.js';
@@ -30,7 +31,7 @@ type Session = {
   emailVerified?: boolean;
   adultConfirmed?: boolean;
 };
-type Summary = {id: string; name: string};
+type Summary = {id: string; name: string; icon?: string | null; iconColor?: string | null};
 // Per-browser convenience only: which dynamic this account opened last. Cleared on sign-out.
 const lastKey = 'pactaris.lastDynamic';
 function readLast(accountId: string) {
@@ -656,9 +657,7 @@ export function Portal({language, format, timeZone}: {language: string; format: 
               {listing.households.map(h => (
                 <li key={h.id}>
                   <Link to={`/households/${h.id}`}>
-                    <span className="badge-letter" aria-hidden="true">
-                      {h.name.trim().slice(0, 1).toUpperCase()}
-                    </span>
+                    <HouseholdMark name={h.name} icon={h.icon} color={h.iconColor} size="large" />
                     <span className="grow">{h.name}</span>
                     {inbox?.unread.has(h.id) && <strong className="workspace-unread">{t('inbox.unreadBadge')}</strong>}
                     <Icon name="chevron" />

@@ -1,4 +1,5 @@
 import {validIntegrationSave} from './integrations.js';
+import {validIconChoice} from './household-icon.js';
 import type {WebhookListing} from './webhooks.js';
 import {containsDisguisedText} from './text.js';
 import {validTaskSchedule, type TaskSchedule} from './partner.js';
@@ -165,6 +166,8 @@ export type WorkspaceResult = {
     memberEpoch: string;
     selfPaused: boolean;
     memberCount: number;
+    icon?: string | null;
+    iconColor?: string | null;
   };
   series?: PersonalSeries[];
   pointsSettings?: PointsSettings;
@@ -227,10 +230,23 @@ function validSessionSave(v: Record<string, unknown>): boolean {
   }
   return true;
 }
-export function workspaceInput(
-  action: WorkspaceAction,
-  value: unknown,
-): Record<string, unknown> & {operationId: string} {
+/**
+ * Validates a workspace request. The settings form may also carry the dynamic's icon (migration 0092);
+ * it is checked here, outside the long base function, to keep that function's control flow small (#72).
+ */
+export function workspaceInput(action: WorkspaceAction, value: unknown): ReturnType<typeof workspaceInputBase> {
+  if (
+    action !== 'settingsUpdate' ||
+    !value ||
+    typeof value !== 'object' ||
+    (!('icon' in value) && !('iconColor' in value))
+  )
+    return workspaceInputBase(action, value);
+  const {icon, iconColor, ...rest} = value as Record<string, unknown>;
+  if (!validIconChoice(icon, iconColor)) throw new WorkspaceError('invalid');
+  return {...workspaceInputBase(action, rest), icon, iconColor};
+}
+function workspaceInputBase(action: WorkspaceAction, value: unknown): Record<string, unknown> & {operationId: string} {
   if (containsDisguisedText(value)) throw new WorkspaceError('invalid');
   if (!record(value) || !uuid(value.operationId)) throw new WorkspaceError('invalid');
   const names = ['operationId'];
