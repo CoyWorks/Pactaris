@@ -1,6 +1,6 @@
 # Templates (#37)
 
-Owner decisions, 3 December 2026: curated first-party templates only, free on every plan. Each template holds one kind of content. Automation rules are not part of templates. Every Dom may apply a habit template for a sub they may set habits for. A template marketplace (shared or user-made templates) is later work.
+Owner decisions, 3 December 2026: curated first-party templates only, free on every plan. Each template holds one kind of content. Automation rules are not part of templates. Every Dom may apply a habit template for a sub they may set habits for. A template database with own, shared and marketplace templates is later work (#172).
 
 ## What a template is
 
