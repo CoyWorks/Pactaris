@@ -1992,5 +1992,6 @@
   "templates.added": "{count, plural, one {# item added.} other {# items added.}} You find them in their own sections.",
   "templates.undone": "Everything this template added is archived.",
   "templates.undoPartial": "Some items could not be archived. Archive them in their own section.",
-  "templates.undo": "{count, plural, one {Undo: archive # item} other {Undo: archive # items}}"
+  "templates.undo": "{count, plural, one {Undo: archive # item} other {Undo: archive # items}}",
+  "workspace.rewardsTab": "Rewards"
 }

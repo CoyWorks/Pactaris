@@ -146,6 +146,13 @@ const paths = {
     </>
   ),
   shield: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
+  rewards: (
+    <>
+      <path d="M20 12v9H4v-9" />
+      <path d="M2 7h20v5H2zM12 22V7" />
+      <path d="M12 7S9 7 8 5.5a2 2 0 0 1 3.4-2L12 7l.6-3.5A2 2 0 0 1 16 5.5C15 7 12 7 12 7z" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,

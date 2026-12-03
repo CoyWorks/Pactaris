@@ -3,6 +3,13 @@ import {OperatorPage} from './operator.js';
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createTranslator, formatTime} from '../../../packages/i18n/index.js';
+// Self-hosted fonts (SIL Open Font License), latin only: no request leaves the app's own origin.
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import '@fontsource/space-grotesk/latin-700.css';
 import './style.css';
 import {applyTheme, readTheme} from './appearance.js';
 import {Portal} from './portal.js';

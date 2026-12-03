@@ -69,8 +69,10 @@ test('the initial workspace opens on Today with bottom tabs, a safety shield and
   );
   assert.match(html, /<nav class="bottom-nav" aria-label="Dynamic navigation"/);
   assert.match(html, /aria-current="page"[^>]*>.*?Today/);
-  for (const label of ['Tasks', 'Routines', 'Library', 'Dynamic'])
+  for (const label of ['Tasks', 'Add', 'Rewards', 'Dynamic'])
     assert.match(html, new RegExp('<span>' + label + '</span>'));
+  // The add button sits in the middle of the bar, between Tasks and Rewards.
+  assert.match(html, /<span>Tasks<\/span><\/button><button type="button" class="nav-add">/);
   assert.match(html, /aria-label="Safety and my limits"/);
   assert.match(html, /<details open="" hidden="" class="safety-drawer"/);
   assert.doesNotMatch(html, /Create proposal|Create agreement proposal|Transfer ownership/);
