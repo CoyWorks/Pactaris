@@ -3,6 +3,8 @@
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -10,12 +12,21 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ElementTree
 
 COMPONENTS = ('instance', 'gateway', 'identity')
 RECIPIENT = re.compile(r'age1[023456789acdefghjklmnpqrstuvwxyz]{58}')
 SAFE_PATH = re.compile(r'/[A-Za-z0-9._/-]{1,200}')
 HOST = re.compile(r'[A-Za-z0-9.-]{1,253}')
 USER = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
+ENDPOINT = re.compile(r'https://[A-Za-z0-9.-]{1,253}')
+REGION = re.compile(r'[a-z]{2,6}-[a-z]+-[0-9]{1,2}')
+BUCKET = re.compile(r'[a-z0-9][a-z0-9._-]{1,62}')
+PREFIX = re.compile(r'[A-Za-z0-9._-]{1,60}(/[A-Za-z0-9._-]{1,60}){0,3}')
+ACCESS_KEY = re.compile(r'[A-Za-z0-9+/=]{16,128}')
 ARCHIVE = re.compile(r'(instance|gateway|identity)-[0-9]{8}T[0-9]{6}Z-[0-9]{19}\.tar\.age')
 
 
@@ -44,8 +55,10 @@ def load_config(path):
     if not isinstance(components, list) or not components or any(c not in COMPONENTS for c in components) or len(set(components)) != len(components):
         raise BackupError('offsite.config_components')
     target = cfg.get('target')
-    if not isinstance(target, dict) or target.get('type') not in ('directory', 'ssh'):
+    if not isinstance(target, dict) or target.get('type') not in ('directory', 'ssh', 's3'):
         raise BackupError('offsite.config_target')
+    if target['type'] == 's3':
+        return {'recipient': cfg['recipient'], 'target': s3_target(target), 'keep': keep, 'components': components}
     if not isinstance(target.get('path'), str) or not SAFE_PATH.fullmatch(target['path']) or '..' in target['path'].split('/'):
         raise BackupError('offsite.config_target')
     if target['type'] == 'directory':
@@ -64,6 +77,93 @@ def load_config(path):
                 raise BackupError('offsite.config_target')
         target['port'] = port
     return {'recipient': cfg['recipient'], 'target': target, 'keep': keep, 'components': components}
+
+
+def s3_target(target):
+    """An S3-compatible bucket such as OCI Object Storage. Keys live in a separate root-only file."""
+    if set(target) - {'type', 'endpoint', 'region', 'bucket', 'prefix', 'credentialsFile', 'prune'}:
+        raise BackupError('offsite.config_target')
+    prune = target.get('prune', True)
+    if (not isinstance(target.get('endpoint'), str) or not ENDPOINT.fullmatch(target['endpoint'])
+            or not isinstance(target.get('region'), str) or not REGION.fullmatch(target['region'])
+            or not isinstance(target.get('bucket'), str) or not BUCKET.fullmatch(target['bucket'])
+            or not isinstance(target.get('prefix', 'pactaris'), str) or not PREFIX.fullmatch(target.get('prefix', 'pactaris'))
+            or {'.', '..'} & set(target.get('prefix', 'pactaris').split('/'))
+            or not isinstance(target.get('credentialsFile'), str) or not SAFE_PATH.fullmatch(target['credentialsFile'])
+            or type(prune) is not bool):
+        raise BackupError('offsite.config_target')
+    path = Path(target['credentialsFile'])
+    info = path.lstat()
+    if not path.is_file() or path.is_symlink() or info.st_uid != 0 or info.st_mode & 0o077:
+        raise BackupError('offsite.credentials_permissions')
+    keys = json.loads(path.read_text())
+    if (not isinstance(keys, dict) or set(keys) != {'accessKeyId', 'secretAccessKey'}
+            or not isinstance(keys['accessKeyId'], str) or not ACCESS_KEY.fullmatch(keys['accessKeyId'])
+            or not isinstance(keys['secretAccessKey'], str) or not 16 <= len(keys['secretAccessKey']) <= 256):
+        raise BackupError('offsite.credentials')
+    return {'type': 's3', 'endpoint': target['endpoint'], 'region': target['region'], 'bucket': target['bucket'],
+            'prefix': target.get('prefix', 'pactaris'), 'prune': prune, 'keys': keys}
+
+
+def sign(keys, region, method, host, path, query_string, digest, now):
+    """AWS Signature Version 4 headers for one S3 request (host, date, payload hash, authorization)."""
+    stamp, day = now.strftime('%Y%m%dT%H%M%SZ'), now.strftime('%Y%m%d')
+    headers = {'host': host, 'x-amz-content-sha256': digest, 'x-amz-date': stamp}
+    signed = ';'.join(sorted(headers))
+    canonical = '\n'.join([method, path, query_string, ''.join(f'{k}:{headers[k]}\n' for k in sorted(headers)), signed, digest])
+    scope = f'{day}/{region}/s3/aws4_request'
+    to_sign = '\n'.join(['AWS4-HMAC-SHA256', stamp, scope, hashlib.sha256(canonical.encode()).hexdigest()])
+    signing = ('AWS4' + keys['secretAccessKey']).encode()
+    for part in (day, region, 's3', 'aws4_request'):
+        signing = hmac.new(signing, part.encode(), hashlib.sha256).digest()
+    signature = hmac.new(signing, to_sign.encode(), hashlib.sha256).hexdigest()
+    headers['authorization'] = (f"AWS4-HMAC-SHA256 Credential={keys['accessKeyId']}/{scope}, "
+                                f'SignedHeaders={signed}, Signature={signature}')
+    return headers
+
+
+def s3_request(target, method, key='', query=None, body=None, length=0, digest=None):
+    """One signed request, path-style, as OCI's S3 compatibility API expects."""
+    host = urllib.parse.urlsplit(target['endpoint']).netloc
+    path = '/' + urllib.parse.quote(target['bucket'] + ('/' + key if key else ''), safe='/-_.~')
+    query_string = '&'.join(f'{urllib.parse.quote(k, safe="-_.~")}={urllib.parse.quote(v, safe="-_.~")}'
+                            for k, v in sorted((query or {}).items()))
+    headers = sign(target['keys'], target['region'], method, host, path, query_string,
+                   digest or hashlib.sha256(b'').hexdigest(), datetime.now(timezone.utc))
+    if body is not None:
+        headers['content-length'] = str(length)
+    request = urllib.request.Request(target['endpoint'] + path + ('?' + query_string if query_string else ''),
+                                     data=body, method=method, headers={k: v for k, v in headers.items() if k != 'host'})
+    try:
+        with urllib.request.urlopen(request, timeout=600) as response:
+            return response.read()
+    except (urllib.error.URLError, OSError):
+        # Status codes and bodies can echo request details; callers report a fixed code only.
+        raise BackupError('offsite.transfer_failed') from None
+
+
+def s3_folder(target, component):
+    return f"{target['prefix']}/{component}"
+
+
+def s3_names(target, component):
+    """Archive names under the component's prefix, following continuation tokens."""
+    names, token = [], None
+    namespace = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+    while True:
+        query = {'list-type': '2', 'prefix': s3_folder(target, component) + '/'}
+        if token:
+            query['continuation-token'] = token
+        try:
+            tree = ElementTree.fromstring(s3_request(target, 'GET', query=query))
+        except ElementTree.ParseError:
+            raise BackupError('offsite.prune_failed') from None
+        for node in tree.iter():
+            if node.tag in (namespace + 'Key', 'Key') and node.text:
+                names.append(node.text.rsplit('/', 1)[-1])
+        token = next((n.text for n in tree.iter() if n.tag in (namespace + 'NextContinuationToken', 'NextContinuationToken')), None)
+        if not token:
+            return names
 
 
 def tooling(root):
@@ -116,6 +216,16 @@ def ssh(target, remote_command):
 
 def publish(archive, target, component):
     """Copy under a temporary name first, so a partial transfer is never a visible backup."""
+    if target['type'] == 's3':
+        # A PUT only becomes visible once complete, so no temporary name is needed.
+        sha = hashlib.sha256()
+        with open(archive, 'rb') as source:
+            for block in iter(lambda: source.read(1 << 20), b''):
+                sha.update(block)
+        with open(archive, 'rb') as source:
+            s3_request(target, 'PUT', f'{s3_folder(target, component)}/{archive.name}', body=source,
+                       length=archive.stat().st_size, digest=sha.hexdigest())
+        return
     folder = f"{target['path'].rstrip('/')}/{component}"
     if target['type'] == 'directory':
         directory = Path(folder)
@@ -140,6 +250,14 @@ def publish(archive, target, component):
 
 def prune(target, component, keep):
     """Keep the newest archives per component. Only names this tool writes are considered."""
+    if target['type'] == 's3':
+        # With prune off, a bucket lifecycle rule removes old archives, and the key may lack delete rights.
+        if not target['prune']:
+            return 0
+        names = sorted(n for n in s3_names(target, component) if ARCHIVE.fullmatch(n) and n.startswith(component + '-'))
+        for name in names[:-keep]:
+            s3_request(target, 'DELETE', f'{s3_folder(target, component)}/{name}')
+        return len(names[:-keep])
     folder = f"{target['path'].rstrip('/')}/{component}"
     if target['type'] == 'directory':
         names = sorted(p.name for p in Path(folder).iterdir() if ARCHIVE.fullmatch(p.name) and p.name.startswith(component + '-'))

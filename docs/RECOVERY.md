@@ -160,6 +160,43 @@ journalctl -u pactaris-offsite-backup.service -n 20 --no-pager
 systemctl enable --now pactaris-offsite-backup.timer
 ```
 
+### OCI Object Storage target
+
+Owner decision, 3 December 2026: off-host backups go to OCI Object Storage, through its Amazon S3 Compatibility API. The script signs requests itself (AWS Signature Version 4, path-style); no extra package is needed.
+
+1. In the OCI Console, create a private bucket, for example `pactaris-backups`, in the compartment designated for the S3 Compatibility API. Note the Object Storage namespace and the region identifier (for example `eu-amsterdam-1`).
+2. Create a dedicated IAM user for backups and give its group only object rights on that bucket. Recommended: allow creating, inspecting and reading objects, but not deleting them (`OBJECT_CREATE`, `OBJECT_INSPECT`, `OBJECT_READ`), and add a bucket lifecycle rule that deletes objects under `pactaris/` after, for example, 30 days. Lifecycle rules also need a policy that lets the Object Storage service of that region manage objects in the compartment; the OCI Console shows the required statement when the rule is created. Without `OBJECT_DELETE` and `OBJECT_OVERWRITE`, a compromised server can add backups but cannot remove or replace existing ones. Set `"prune": false` in that case; with `"prune": true` the key also needs `OBJECT_DELETE` and the script keeps the newest `keep` archives itself.
+3. Generate a Customer Secret Key for that user. The secret is shown once. Store both values on the server in a root-only file; never paste them into chat, tickets or the repository:
+
+```bash
+install -m 600 -o root -g root /dev/null /etc/pactaris/offsite-s3.json
+nano /etc/pactaris/offsite-s3.json
+```
+
+```json
+{"accessKeyId": "...", "secretAccessKey": "..."}
+```
+
+4. Point `/etc/pactaris/offsite-backup.json` at the bucket:
+
+```json
+{
+  "recipient": "age1...",
+  "keep": 14,
+  "target": {
+    "type": "s3",
+    "endpoint": "https://<namespace>.compat.objectstorage.<region>.oraclecloud.com",
+    "region": "<region>",
+    "bucket": "pactaris-backups",
+    "prefix": "pactaris",
+    "credentialsFile": "/etc/pactaris/offsite-s3.json",
+    "prune": false
+  }
+}
+```
+
+Archives are stored as `<prefix>/<component>/<component>-<UTC time>-<checkpoint>.tar.age`. A PUT becomes visible only when complete, so there is no temporary name. Errors are reported as a fixed code (`offsite.transfer_failed`) without response bodies. After merging a change to the script, re-run `install_offsite_backup.sh` so the timer uses the new copy in `/usr/local/lib/pactaris`, then run the service once and check the journal as described above.
+
 Archives are stored per component as `<component>-<UTC time>-<checkpoint>.tar.age`. They are written under a temporary name and only renamed once complete. After each successful copy, archives beyond `keep` are removed from the target; only names in this format are touched. The encrypted staging copy on this host is removed after every attempt. Local checkpoints under each component's `backups/` directory are not pruned by this tool; [server housekeeping](SERVER_HOUSEKEEPING.md) does that.
 
 `/var/lib/pactaris-offsite-backup/state.json` records the last success and failure per component, and [local monitoring](OPERATIONS_MONITORING.md) reports `offsiteBackupAgeSeconds`. Alert when it exceeds about 26 hours or is null. The checkpoint shares each component's update lock, so a run that overlaps a deployment fails for that component and is retried the next day.
@@ -169,3 +206,15 @@ For a restore drill, retrieve a checkpoint from the off-host store and decrypt i
 Record the checkpoint age and observed recovery time. Inspect the restored schemas and compare household membership and placement checks against the recorded pre-loss state. In a synthetic dataset, revoke access and delete a record after the checkpoint, then confirm that opening the backup does not reintroduce either into service. Keep traffic disabled until a trusted current revocation/deletion history has been reconciled. The existing checkpoint alone cannot prove that history is complete. The gateway's copy of the [revocation journal](REVOCATION_JOURNAL.md) records that history for each Instance. Instance checkpoints restore fenced: the restored Instance serves no household data and runs no jobs until the gateway has replayed that copy and released the fence. Confirm the `journal.restore_released` gateway log line before declaring an Instance restore complete.
 
 [age CLI reference](https://github.com/FiloSottile/age/blob/main/doc/age.1.html)
+
+## Recovery objectives
+
+Owner decision, 3 December 2026:
+
+| Objective | Target | How it is met |
+|---|---|---|
+| Recovery point (RPO) | 24 hours | The daily off-host backup; `offsiteBackupAgeSeconds` above about 26 hours is an alert |
+| Recovery time (RTO) | 4 hours | From the decision to restore until the restored service passes its health checks and the revocation journal is replayed; measured in every restore drill |
+
+These targets cover a complete loss of the VM or its database. They do not make the service highly available: Pactaris runs on one VM, which stays a single point of failure. Backups shorten an outage; they do not prevent one. Task proof files are deliberately not backed up (see [TASK_PROOF.md](TASK_PROOF.md)).
+
