@@ -2,6 +2,8 @@
 
 Operational lessons and regression requirements: [FIRST_INSTALL_NOTES.md](docs/FIRST_INSTALL_NOTES.md).
 
+Every operator key, token and webhook (backups, alerts, SMTP, push, deploy), where it lives and how to set it up: [OPERATOR_SECRETS.md](docs/OPERATOR_SECRETS.md).
+
 Target automated installation and one public household entry: [INSTALLER_EXPERIENCE.md](docs/INSTALLER_EXPERIENCE.md).
 
 Update an already prepared server as root with `bash /opt/pactaris-source/update.sh`. It fetches current main and updates installed components using preserved config/backups/migrations. Older checkouts need the [one-time updater bootstrap](docs/INSTALL_UPDATE.md#one-time-updater-bootstrap). Use `--check` for a plan; applying is the default.
