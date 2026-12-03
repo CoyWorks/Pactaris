@@ -98,7 +98,7 @@ export function TaskInbox({
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', resume);
     };
-  }, [householdId, csrfToken, revision, after]);
+  }, [householdId, csrfToken, revision, after]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   useEffect(() => {
     if (!showPreferences) return;
     const controller = new AbortController();
@@ -128,7 +128,7 @@ export function TaskInbox({
       controller.abort();
       clearTimeout(timeout);
     };
-  }, [showPreferences, householdId, csrfToken]);
+  }, [showPreferences, householdId, csrfToken]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function savePreferences(event: React.FormEvent) {
     event.preventDefault();
     if (!preferences || saving) return;

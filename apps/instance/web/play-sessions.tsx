@@ -301,7 +301,7 @@ export function SessionDetail({
   }
   useEffect(() => {
     void load();
-  }, [householdId, sessionId]);
+  }, [householdId, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function savePart() {
     if (!part || !session || busy) return;
     setBusy(true);

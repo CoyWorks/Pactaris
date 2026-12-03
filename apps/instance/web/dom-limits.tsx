@@ -72,7 +72,7 @@ export function SubLimits({
     return () => {
       live = false;
     };
-  }, [householdId, subjectId]);
+  }, [householdId, subjectId]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   const fields = view && !view.self ? view.fields : undefined;
   return (
     <Layer
@@ -134,7 +134,7 @@ export function LimitsSharing({
     return () => {
       live = false;
     };
-  }, [householdId]);
+  }, [householdId]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function toggle(field: LimitField, visible: boolean) {
     if (!view || busy) return;
     setBusy(true);

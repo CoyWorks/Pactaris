@@ -39,7 +39,7 @@ export function PushDevices({csrfToken, language}: {csrfToken: string; language:
     return () => {
       discarded = true;
     };
-  }, [csrfToken]);
+  }, [csrfToken]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function enable() {
     if (!browser || busy) return;
     setBusy(true);

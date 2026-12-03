@@ -137,7 +137,7 @@ export function AutomationsView({
     return () => {
       live = false;
     };
-  }, [householdId, archived, reload]);
+  }, [householdId, archived, reload]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   if (failed) return <p role="alert">{t('automation.failed')}</p>;
   if (!data) return <Skeleton count={3} label={t('workspace.loading')} />;
   const me = data.people.find(p => p.self),

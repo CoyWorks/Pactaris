@@ -125,7 +125,7 @@ export function NoticesView({
   }
   useEffect(() => {
     if (data?.notices) void markRead(data.notices);
-  }, [data, householdId]);
+  }, [data, householdId]); // eslint-disable-line react-hooks/exhaustive-deps -- marks each new listing as read once; markRead is recreated each render
   async function more() {
     const after = cursor === undefined ? data?.nextCursor : cursor;
     if (!after || busy) return;

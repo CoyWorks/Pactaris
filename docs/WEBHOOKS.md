@@ -102,6 +102,8 @@ Webhooks are delivered by their own loop in the Instance worker, next to the reg
 
 These are deliberate shortcuts in released migrations; they cannot be changed in place, so they are written down here.
 
+- **`webhook_consents` is inert.** Since migration 0086 (no sharing approvals, owner decision of 2 December 2026) the table is emptied and nothing writes to it. Six live functions (`automation_apply_before_conditions`, `webhook_manage`, `webhook_sync`, `webhook_member_fence`, `integration_relationship_fence`, `account_export_page`) still delete from or check it; those statements are no-ops. Dropping the table would mean copying all six bodies again (see docs/schema/README.md), so it stays until one of those functions is replaced for another reason. Never write to it again.
+
 - **Test deliveries** (`webhookTest`, migration 0083) store the destination ID in `webhook_deliveries.rule_id`, because the column is not null and a test has no rule. `is_test` is the field to check; never join a test delivery's `rule_id` to `automation_rules`.
 - **Habit periods** reach `webhook_capture` (migration 0082) only through the automation event's `dedupe` key, which is `habit:<habit id>:<period start date>`. The period is read back with `split_part(dedupe, ':', 3)`. Keep that format when changing how habit events are recorded.
 

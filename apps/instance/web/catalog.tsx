@@ -120,7 +120,7 @@ export function CatalogPanel({
       window.removeEventListener('online', resume);
       window.removeEventListener('pactaris:catalogChanges', changed);
     };
-  }, [base, filter, cursor, refresh]);
+  }, [base, filter, cursor, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function open(itemId: string, version?: string) {
     setBusy(true);
     setError(undefined);

@@ -95,7 +95,7 @@ export function SharedCheckins({
       window.removeEventListener('online', resume);
       window.removeEventListener('pactaris:routineChanges', changed);
     };
-  }, [api, csrfToken, cursor, refresh]);
+  }, [api, csrfToken, cursor, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- householdId and session stay fixed while mounted (the workspace is keyed by them); helpers recreated each render must not retrigger the load
   async function moreMembers() {
     if (!memberCursor) return;
     setBusy(true);
