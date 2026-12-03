@@ -1,11 +1,28 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createTranslator} from '../../../packages/i18n/index.js';
 import {Icon, navigate} from './navigation.js';
+import {HouseholdMark} from './household-icon.js';
 
-type Listing = {households: {id: string; name: string}[]; nextCursor?: string | null; partial?: boolean};
+type Listing = {
+  households: {id: string; name: string; icon?: string | null; iconColor?: string | null}[];
+  nextCursor?: string | null;
+  partial?: boolean;
+};
 /** The dynamic name in the top bar opens a menu of the person's dynamics. Choosing one, including the
  *  current one, opens its Today page; the menu also leads to creating a new dynamic. */
-export function DynamicSwitcher({householdId, name, language}: {householdId: string; name: string; language: string}) {
+export function DynamicSwitcher({
+  householdId,
+  name,
+  language,
+  icon,
+  iconColor,
+}: {
+  householdId: string;
+  name: string;
+  language: string;
+  icon?: string | null;
+  iconColor?: string | null;
+}) {
   const t = createTranslator(language),
     [open, setOpen] = useState(false),
     [listing, setListing] = useState<Listing>(),
@@ -49,7 +66,7 @@ export function DynamicSwitcher({householdId, name, language}: {householdId: str
     setOpen(false);
     navigate(to);
   }
-  const households = listing?.households ?? [{id: householdId, name}];
+  const households = listing?.households ?? [{id: householdId, name, icon, iconColor}];
   return (
     <div className="switcher" ref={box}>
       <button
@@ -61,9 +78,7 @@ export function DynamicSwitcher({householdId, name, language}: {householdId: str
         aria-label={t('workspace.switch')}
         onClick={() => setOpen(!open)}
       >
-        <span className="switcher-mark" aria-hidden="true">
-          {name.trim().charAt(0).toUpperCase()}
-        </span>
+        <HouseholdMark name={name} icon={icon} color={iconColor} />
         <span>{name}</span>
         <Icon name="down" />
       </button>
@@ -75,6 +90,7 @@ export function DynamicSwitcher({householdId, name, language}: {householdId: str
           {households.map(h => (
             <li key={h.id}>
               <button type="button" aria-current={h.id === householdId} onClick={() => go('/households/' + h.id)}>
+                <HouseholdMark name={h.name} icon={h.icon} color={h.iconColor} />
                 <span className="grow">{h.name}</span>
                 {h.id === householdId && <Icon name="check" />}
               </button>

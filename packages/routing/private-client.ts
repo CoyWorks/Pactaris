@@ -1,4 +1,5 @@
 import https from 'node:https';
+import {isHouseholdColor, isHouseholdIcon, type HouseholdColor, type HouseholdIcon} from '../auth/household-icon.js';
 import {lookup} from 'node:dns/promises';
 import {isIP} from 'node:net';
 import {readFile} from 'node:fs/promises';
@@ -13,7 +14,19 @@ export function privateAddress(address: string): boolean {
   }
   return address === '::1' || /^f[cd][0-9a-f]{2}:/i.test(address);
 }
-export type HouseholdSummary = {id: string; name: string; membershipId?: string};
+export type HouseholdSummary = {
+  id: string;
+  name: string;
+  membershipId?: string;
+  icon?: HouseholdIcon | null;
+  iconColor?: HouseholdColor | null;
+};
+/** A dynamic's icon from an Instance answer. An unknown or half-set value falls back to the initial. */
+export function iconOf(value: {icon?: unknown; iconColor?: unknown}) {
+  return isHouseholdIcon(value.icon) && isHouseholdColor(value.iconColor)
+    ? {icon: value.icon, iconColor: value.iconColor}
+    : {icon: null, iconColor: null};
+}
 export interface HouseholdClient {
   summary(accountId: string, placement: Placement): Promise<HouseholdSummary | undefined>;
 }
@@ -326,7 +339,12 @@ export class PrivateHouseholdClient implements HouseholdClient {
     )
       throw Error('routing.response');
     if (data.membershipId !== undefined && !uuid(data.membershipId)) throw Error('routing.response');
-    return {id: data.id, name: data.name, ...(data.membershipId ? {membershipId: data.membershipId} : {})};
+    return {
+      id: data.id,
+      name: data.name,
+      ...(data.membershipId ? {membershipId: data.membershipId} : {}),
+      ...iconOf(data),
+    };
   }
 }
 export class CommandDeliveryError extends Error {
@@ -1219,6 +1237,7 @@ export class PrivateWorkspaceClient {
           memberEpoch: h.memberEpoch,
           selfPaused: h.selfPaused,
           memberCount: h.memberCount,
+          ...iconOf(h),
         };
         out.counts = {open: c.open, done: c.done, overdue: c.overdue, unassigned: c.unassigned};
         out.tasks = r.tasks.map(task);

@@ -40,7 +40,6 @@ summary{cursor:pointer;padding:.6rem 0;color:var(--accent);min-height:44px;displ
 .app-bar h1{font-size:1.15rem;margin:0;flex:1}
 .app-bar-actions{display:flex;gap:.35rem;flex:none}
 .title-button{display:flex;align-items:center;gap:.5rem;min-height:44px;min-width:0;padding:0 .25rem 0 0;background:none;border:0;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem}
-.title-button .switcher-mark{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--surface-2);border:1px solid var(--outline);color:var(--accent);font-family:var(--heading-font);font-size:.8rem}
 .title-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title-button .icon{color:var(--muted);width:18px}
 .shield{border:1px solid var(--danger-line);background:var(--danger-bg);color:var(--danger)}.shield.alert{background:var(--danger-strong);border-color:var(--danger)}
 .avatar{width:44px;height:44px;border-radius:22px;background:var(--chip-strong);color:var(--text);display:inline-flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none;flex:none}
@@ -339,3 +338,20 @@ fieldset.bare{border:0;padding:0;margin:0;min-width:0}
 .when.today{color:var(--accent)}.when.late{color:var(--danger)}
 
 .card-list.timeline .when{margin-left:1rem}
+/* The dynamic's icon: a curated symbol on its colour, or the first letter (migration 0092). */
+.household-mark{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--surface-2);border:1px solid var(--outline);color:var(--accent);font-family:var(--heading-font);font-size:.8rem;font-weight:700}
+.household-mark.large{width:44px;height:44px;border-radius:14px;font-size:1.2rem}
+.household-mark.chosen{border-color:transparent;color:#1a1230}
+.household-mark svg{width:70%;height:70%}
+[data-color=lilac]{background:#c4b0ff}[data-color=rose]{background:#ffb3c8}[data-color=peach]{background:#ffc4a3}[data-color=amber]{background:#f5c97a}[data-color=mint]{background:#9fe3c1}[data-color=sky]{background:#9cc8ff}[data-color=silver]{background:#d6d0e2}
+.icon-picker{border:0;padding:0;margin:0 0 1rem}.icon-picker legend{font-weight:600;margin-bottom:.5rem}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:.4rem}
+.icon-option,.color-option{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;cursor:pointer}
+.icon-option input,.color-option input{position:absolute;opacity:0;width:1px;height:1px}
+.icon-option .household-mark{width:40px;height:40px;border-radius:12px}
+.icon-option:has(input:checked){outline:2px solid var(--accent);outline-offset:1px}
+.icon-option:has(input:focus-visible),.color-option:has(input:focus-visible){outline:2px solid var(--text);outline-offset:2px}
+.color-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.color-option{width:44px;min-height:44px;border-radius:22px}
+.color-option:has(input:checked){box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}
+

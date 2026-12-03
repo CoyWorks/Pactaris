@@ -503,7 +503,7 @@ test('household routing uses authorized directory hints and never discloses priv
   const f = fixture(),
     {cookie} = await login(f);
   const list = await inject(f.app, {url: '/api/households', headers: {...headers, cookie}});
-  assert.deepEqual(list.json().households, [{id: householdA, name: 'Fixture dynamic'}]);
+  assert.deepEqual(list.json().households, [{id: householdA, name: 'Fixture dynamic', icon: null, iconColor: null}]);
   assert.ok(!list.payload.includes('private-node'));
   const before = f.summaries;
   assert.equal(

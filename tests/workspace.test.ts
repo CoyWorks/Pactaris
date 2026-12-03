@@ -23,6 +23,16 @@ test('basic setup and tasks do not require a partner, relationship or implied as
       timeZone: 'Europe/Amsterdam',
     }),
   );
+  const settings = {operationId: randomUUID(), version: '1', name: 'Private dynamic', timeZone: 'Europe/Amsterdam'};
+  assert.ok(workspaceInput('settingsUpdate', {...settings, icon: 'crown', iconColor: 'amber'}));
+  assert.ok(workspaceInput('settingsUpdate', {...settings, icon: null, iconColor: null}));
+  for (const icon of [
+    {icon: 'crown'},
+    {icon: 'crown', iconColor: null},
+    {icon: 'skull', iconColor: 'amber'},
+    {icon: 'crown', iconColor: '#ff0000'},
+  ])
+    assert.throws(() => workspaceInput('settingsUpdate', {...settings, ...icon}), {kind: 'invalid'});
   for (const patch of [{assigneeId: randomUUID()}, {relationshipId: randomUUID()}, {membershipId: randomUUID()}])
     assert.throws(() => workspaceInput('taskCreate', {...input, ...patch}), {kind: 'invalid'});
   for (const patch of [
