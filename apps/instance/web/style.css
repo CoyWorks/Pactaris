@@ -1,4 +1,4 @@
-:root{--bg:#120e1c;--surface:#1a1428;--surface-2:#221a36;--line:#2f2645;--text:#f1ecfb;--muted:#b3a8c9;--accent:#c4b0ff;--primary:#7c5cd6;--primary-line:#9172c5;--danger:#ffb3a8;--danger-bg:#2a1820;--danger-line:#5c3a46;--radius:18px;--nav-height:64px;--heading-font:"Space Grotesk",Inter,system-ui,sans-serif;
+:root{--bg:#120e1c;--on-accent:#1a1230;--surface:#1a1428;--surface-2:#221a36;--line:#2f2645;--text:#f1ecfb;--muted:#b3a8c9;--accent:#c4b0ff;--primary:#7c5cd6;--primary-line:#9172c5;--danger:#ffb3a8;--danger-bg:#2a1820;--danger-line:#5c3a46;--radius:18px;--nav-height:64px;--heading-font:"Space Grotesk",Inter,system-ui,sans-serif;
  --button:#463063;--chip-strong:#3a2d5c;--chip:#2f2552;--outline:#3a3052;--input-line:#4a4063;--outline-strong:#5a4b7a;--nav-bg:#1f1830;--nav-text:#9a8fb3;--subtle:#8f85a6;--danger-strong:#5c2433;--ok-bg:#1f4a35;--ok-text:#b8e6c8;--danger-swipe:#4a2430;--shadow:rgba(0,0,0,.45);
 
  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--bg);color-scheme:dark;-webkit-tap-highlight-color:transparent}
@@ -65,7 +65,7 @@ main.app{padding:0 1rem calc(var(--nav-height) + 6rem)}
 .bottom-nav button[aria-current=page]::after{content:"";width:4px;height:4px;border-radius:2px;background:currentColor}
 .bottom-nav .dot{position:absolute;top:10px;left:calc(50% + 8px)}
 /* The add button is a diamond in the middle of the bar; the icon is turned back upright. */
-.bottom-nav .nav-add{justify-self:center;width:48px;height:48px;min-height:0;border-radius:16px;background:var(--accent);color:#1a1230;transform:rotate(45deg);box-shadow:0 6px 16px var(--shadow)}
+.bottom-nav .nav-add{justify-self:center;width:48px;height:48px;min-height:0;border-radius:16px;background:var(--accent);color:var(--on-accent);transform:rotate(45deg);box-shadow:0 6px 16px var(--shadow)}
 .bottom-nav .nav-add .icon{transform:rotate(-45deg);width:24px;height:24px;stroke-width:2.6}
 
 /* Lists and cards. */
@@ -160,8 +160,8 @@ button.secondary{background:none;border-color:var(--outline);color:var(--accent)
 @media(prefers-reduced-motion:reduce){.swipe-content{transition:none}}
 
 /* Light theme: follows the system unless the person picked one in Profile. */
-:root[data-theme=light]{--bg:#f7f5fb;--surface:#ffffff;--surface-2:#f0ecf8;--line:#e4def0;--text:#1e1830;--muted:#5f5675;--accent:#5b3fc4;--primary:#6b4fd0;--primary-line:#6b4fd0;--danger:#b3261e;--danger-bg:#fdecee;--danger-line:#f1b8bd;--button:#6b4fd0;--chip-strong:#e3dbf7;--chip:#ece6fa;--outline:#d6cfe6;--input-line:#cfc6e0;--outline-strong:#a99cc6;--nav-bg:#ffffff;--nav-text:#6e6585;--subtle:#7b7290;--danger-strong:#f8d3d6;--ok-bg:#d9f2e3;--ok-text:#1d5c38;--danger-swipe:#fbd9dc;--shadow:rgba(40,20,80,.18);color-scheme:light}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f7f5fb;--surface:#ffffff;--surface-2:#f0ecf8;--line:#e4def0;--text:#1e1830;--muted:#5f5675;--accent:#5b3fc4;--primary:#6b4fd0;--primary-line:#6b4fd0;--danger:#b3261e;--danger-bg:#fdecee;--danger-line:#f1b8bd;--button:#6b4fd0;--chip-strong:#e3dbf7;--chip:#ece6fa;--outline:#d6cfe6;--input-line:#cfc6e0;--outline-strong:#a99cc6;--nav-bg:#ffffff;--nav-text:#6e6585;--subtle:#7b7290;--danger-strong:#f8d3d6;--ok-bg:#d9f2e3;--ok-text:#1d5c38;--danger-swipe:#fbd9dc;--shadow:rgba(40,20,80,.18);color-scheme:light}}
+:root[data-theme=light]{--bg:#f7f5fb;--on-accent:#ffffff;--surface:#ffffff;--surface-2:#f0ecf8;--line:#e4def0;--text:#1e1830;--muted:#5f5675;--accent:#5b3fc4;--primary:#6b4fd0;--primary-line:#6b4fd0;--danger:#b3261e;--danger-bg:#fdecee;--danger-line:#f1b8bd;--button:#6b4fd0;--chip-strong:#e3dbf7;--chip:#ece6fa;--outline:#d6cfe6;--input-line:#cfc6e0;--outline-strong:#a99cc6;--nav-bg:#ffffff;--nav-text:#6e6585;--subtle:#7b7290;--danger-strong:#f8d3d6;--ok-bg:#d9f2e3;--ok-text:#1d5c38;--danger-swipe:#fbd9dc;--shadow:rgba(40,20,80,.18);color-scheme:light}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f7f5fb;--on-accent:#ffffff;--surface:#ffffff;--surface-2:#f0ecf8;--line:#e4def0;--text:#1e1830;--muted:#5f5675;--accent:#5b3fc4;--primary:#6b4fd0;--primary-line:#6b4fd0;--danger:#b3261e;--danger-bg:#fdecee;--danger-line:#f1b8bd;--button:#6b4fd0;--chip-strong:#e3dbf7;--chip:#ece6fa;--outline:#d6cfe6;--input-line:#cfc6e0;--outline-strong:#a99cc6;--nav-bg:#ffffff;--nav-text:#6e6585;--subtle:#7b7290;--danger-strong:#f8d3d6;--ok-bg:#d9f2e3;--ok-text:#1d5c38;--danger-swipe:#fbd9dc;--shadow:rgba(40,20,80,.18);color-scheme:light}}
 .theme-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;border:0;padding:0;margin:0}
 .theme-choice label{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;margin:0;border:1px solid var(--outline);border-radius:12px;cursor:pointer}
 .theme-choice label:has(input:checked){border-color:var(--primary);background:var(--chip)}
@@ -178,7 +178,7 @@ button.secondary{background:none;border-color:var(--outline);color:var(--accent)
  .bottom-nav button[aria-current=page]::after{content:none}
  .bottom-nav .dot{position:static;margin-left:auto}
  /* On the side rail the add button comes last, as an ordinary row. */
- .bottom-nav .nav-add{order:9;justify-self:stretch;width:auto;height:48px;margin-top:.75rem;transform:none;box-shadow:none;color:#1a1230}
+ .bottom-nav .nav-add{order:9;justify-self:stretch;width:auto;height:48px;margin-top:.75rem;transform:none;box-shadow:none;color:var(--on-accent)}
  .bottom-nav .nav-add .icon{transform:none}
  .toast{bottom:2rem}
  .sheet-backdrop{align-items:center}.sheet{border-radius:22px;max-width:32rem}
