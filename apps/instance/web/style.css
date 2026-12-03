@@ -1,10 +1,10 @@
-:root{--bg:#14101f;--surface:#1f1830;--surface-2:#261e3a;--line:#2f2645;--text:#f1ecfb;--muted:#b3a8c9;--accent:#c4b0ff;--primary:#7c5cd6;--primary-line:#9172c5;--danger:#ffb3a8;--danger-bg:#2a1820;--danger-line:#5c3a46;--radius:16px;--nav-height:72px;
- --button:#463063;--chip-strong:#3a2d5c;--chip:#2f2552;--outline:#3a3052;--input-line:#4a4063;--outline-strong:#5a4b7a;--nav-bg:#1a1428;--nav-text:#9a8fb3;--subtle:#8f85a6;--danger-strong:#5c2433;--ok-bg:#1f4a35;--ok-text:#b8e6c8;--danger-swipe:#4a2430;--shadow:rgba(0,0,0,.45);
+:root{--bg:#120e1c;--surface:#1a1428;--surface-2:#221a36;--line:#2f2645;--text:#f1ecfb;--muted:#b3a8c9;--accent:#c4b0ff;--primary:#7c5cd6;--primary-line:#9172c5;--danger:#ffb3a8;--danger-bg:#2a1820;--danger-line:#5c3a46;--radius:18px;--nav-height:64px;--heading-font:"Space Grotesk",Inter,system-ui,sans-serif;
+ --button:#463063;--chip-strong:#3a2d5c;--chip:#2f2552;--outline:#3a3052;--input-line:#4a4063;--outline-strong:#5a4b7a;--nav-bg:#1f1830;--nav-text:#9a8fb3;--subtle:#8f85a6;--danger-strong:#5c2433;--ok-bg:#1f4a35;--ok-text:#b8e6c8;--danger-swipe:#4a2430;--shadow:rgba(0,0,0,.45);
 
  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--bg);color-scheme:dark;-webkit-tap-highlight-color:transparent}
 *{box-sizing:border-box}body{margin:0}
 main{max-width:40rem;margin:auto;padding:1rem;line-height:1.5}
-h1{font-size:1.6rem;line-height:1.2;margin:.5rem 0}h2{font-size:1.05rem;margin:.25rem 0 .75rem}h3{font-size:1rem}
+h1{font-family:var(--heading-font);font-size:1.7rem;line-height:1.2;letter-spacing:-.01em;margin:.5rem 0}h2{font-family:var(--heading-font);font-size:1.05rem;margin:.25rem 0 .75rem}h3{font-size:1rem}
 p{color:var(--muted);margin:.5rem 0}a{color:var(--accent)}
 .eyebrow{color:var(--accent);letter-spacing:.1em;font-size:.8rem;text-transform:uppercase}
 .muted{color:var(--muted);font-size:.875rem}.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
@@ -39,7 +39,8 @@ summary{cursor:pointer;padding:.6rem 0;color:var(--accent);min-height:44px;displ
 .app-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem 0;background:var(--bg)}
 .app-bar h1{font-size:1.15rem;margin:0;flex:1}
 .app-bar-actions{display:flex;gap:.5rem;flex:none}
-.title-button{display:flex;align-items:center;gap:.35rem;min-height:44px;min-width:0;color:var(--text);text-decoration:none;font-weight:600;font-size:1.15rem}
+.title-button{display:flex;align-items:center;gap:.5rem;min-height:44px;min-width:0;padding:0 .25rem 0 0;background:none;border:0;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem}
+.title-button .switcher-mark{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--surface-2);border:1px solid var(--outline);color:var(--accent);font-family:var(--heading-font);font-size:.8rem}
 .title-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title-button .icon{color:var(--muted);width:18px}
 .shield{border:1px solid var(--danger-line);background:var(--danger-bg);color:var(--danger)}.shield.alert{background:var(--danger-strong);border-color:var(--danger)}
 .avatar{width:44px;height:44px;border-radius:22px;background:var(--chip-strong);color:var(--text);display:inline-flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none;flex:none}
@@ -58,12 +59,15 @@ summary{cursor:pointer;padding:.6rem 0;color:var(--accent);min-height:44px;displ
 main.app{padding:0 1rem calc(var(--nav-height) + 6rem)}
 .workspace{min-width:0}
 .workspace:is([data-view=participantTasks],[data-view=habits],[data-view=checkins],[data-view=rules],[data-view=notes],[data-view=rewards],[data-view=relationships])>section:first-of-type>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--nav-height) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--nav-bg);border-top:1px solid var(--line)}
-.bottom-nav button{position:relative;flex-direction:column;gap:3px;background:none;border:0;border-radius:0;color:var(--nav-text);font-size:.7rem;font-weight:500;padding:.25rem}
-.bottom-nav button[aria-current=page]{color:var(--accent);font-weight:600}
-.bottom-nav .dot{position:absolute;top:12px;left:calc(50% + 8px)}
-.fab{position:fixed;z-index:11;right:max(1.25rem,calc(50% - 20rem + 1.25rem));bottom:calc(var(--nav-height) + 1rem + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;border:0;padding:0;background:var(--primary);box-shadow:0 6px 18px var(--shadow)}
-.fab .icon{width:26px;height:26px}
+.bottom-nav{position:fixed;left:max(1rem,calc(50% - 21rem));right:max(1rem,calc(50% - 21rem));bottom:calc(.9rem + env(safe-area-inset-bottom));z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;height:var(--nav-height);padding:0 .4rem;background:var(--nav-bg);border:1px solid var(--outline);border-radius:32px;box-shadow:0 12px 30px var(--shadow)}
+.bottom-nav button{position:relative;flex-direction:column;gap:2px;min-height:52px;background:none;border:0;border-radius:20px;color:var(--nav-text);font-size:.68rem;font-weight:600;padding:.25rem}
+.bottom-nav button>span:not(.dot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bottom-nav button[aria-current=page]{color:var(--accent)}
+.bottom-nav button[aria-current=page]::after{content:"";width:4px;height:4px;border-radius:2px;background:currentColor}
+.bottom-nav .dot{position:absolute;top:10px;left:calc(50% + 8px)}
+/* The add button is a diamond in the middle of the bar; the icon is turned back upright. */
+.bottom-nav .nav-add{justify-self:center;width:48px;height:48px;min-height:0;border-radius:16px;background:var(--accent);color:#1a1230;transform:rotate(45deg);box-shadow:0 6px 16px var(--shadow)}
+.bottom-nav .nav-add .icon{transform:rotate(-45deg);width:24px;height:24px;stroke-width:2.6}
 
 /* Lists and cards. */
 .card-list,.menu,.households{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:var(--radius);overflow:hidden}
@@ -166,11 +170,15 @@ button.secondary{background:none;border-color:var(--outline);color:var(--accent)
 @media(min-width:900px){
  main.app{max-width:none;padding:0 2rem 4rem calc(15rem + 2rem)}
  main.app .workspace{max-width:44rem}
- .bottom-nav{top:0;right:auto;width:15rem;height:auto;grid-template-columns:none;grid-auto-rows:min-content;align-content:start;gap:.25rem;padding:5rem .75rem 1rem;border-top:0;border-right:1px solid var(--line)}
+ .bottom-nav{top:0;left:0;right:auto;bottom:0;width:15rem;height:auto;grid-template-columns:none;grid-auto-rows:min-content;align-content:start;align-items:stretch;gap:.25rem;padding:5rem .75rem 1rem;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none}
  .bottom-nav button{flex-direction:row;justify-content:flex-start;gap:.75rem;min-height:48px;padding:0 1rem;border-radius:12px;font-size:.95rem}
+ .bottom-nav button>span:not(.dot){position:static;width:auto;height:auto;overflow:visible;clip-path:none}
  .bottom-nav button[aria-current=page]{background:var(--chip)}
+ .bottom-nav button[aria-current=page]::after{content:none}
  .bottom-nav .dot{position:static;margin-left:auto}
- .fab{right:auto;left:calc(15rem + 2rem + 44rem - 56px);bottom:2rem}
+ /* On the side rail the add button comes last, as an ordinary row. */
+ .bottom-nav .nav-add{order:9;justify-self:stretch;width:auto;height:48px;margin-top:.75rem;transform:none;box-shadow:none;color:#1a1230}
+ .bottom-nav .nav-add .icon{transform:none}
  .toast{bottom:2rem}
  .sheet-backdrop{align-items:center}.sheet{border-radius:22px;max-width:32rem}
  .layer{padding:0 2rem 2rem}

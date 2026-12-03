@@ -16,10 +16,10 @@ The gateway serves the same HTML for these paths. Moving between them uses the H
 
 ## Workspace
 
-- **Top bar:** the dynamic's name (opens a menu of your dynamics: choosing one, also the current one, opens its Today page; the menu also creates a new dynamic), the notifications bell (dot when something is unread), the safety shield and the avatar (Profile). The shield is on every workspace screen and turns red while the dynamic is paused.
-- **Bottom tabs:** Today, Tasks (My tasks / Shared tasks), Routines (Habits / Rituals and check-ins), Library (Rules and protocols / Notes and ideas) and Dynamic.
-- **Dynamic tab:** Doms and subs, people (only when you hold authority over someone), household board (when you are part of an active Dom link), requests and journal, members and invitations, relationships and agreements, reward catalog, agreement reviews, safety and my limits, and settings (including your own words for sections, and leave). See [DYNAMIC_EXCHANGES.md](DYNAMIC_EXCHANGES.md).
-- **Household words:** when owners set their own words for Tasks, Routines, Library or Dynamic, the tabs show those.
+- **Top bar:** the dynamic's initial and name, small and muted (opens a menu of your dynamics: choosing one, also the current one, opens its Today page; the menu also creates a new dynamic), the notifications bell (dot when something is unread), the safety shield and the avatar (Profile). The shield is on every workspace screen and turns red while the dynamic is paused.
+- **Bottom bar** (layout proposal approved by the owner, 3 December 2026): a floating rounded bar with four tabs and the add button as a diamond in the middle: Today, Tasks (My tasks / Shared tasks / Calendar), **add**, Rewards (Rewards and punishments / Reward catalog) and Dynamic. The tabs show icons; the active tab is coloured with a small mark under it, and each tab's name stays available to screen readers. Habits and the library moved into the Dynamic menu.
+- **Dynamic tab:** Habits (Habits / Rituals and check-ins), Rules and protocols (Rules and protocols / Notes and ideas), Doms and subs, people (only when you hold authority over someone), household board (when you are part of an active Dom link), requests and journal, members and invitations, relationships and agreements, templates, agreement reviews, safety and my limits, and settings (including your own words for sections, and leave). See [DYNAMIC_EXCHANGES.md](DYNAMIC_EXCHANGES.md).
+- **Household words:** when owners set their own words for Tasks or Dynamic, the tabs show those; their words for Routines and Library name the Habits and Rules entries in the Dynamic menu.
 - **Today:** tasks someone gave you and work waiting for your review (each opens the task), open tasks with a complete action, unread shared work (opens Notifications, where the task inbox now lives; Shared tasks no longer repeats it), up to four active habits with their current period total and a **+1** button, counts and shortcuts. Habits are read when Today opens and after a change, not polled. Below them, check-ins and rituals that are active, open in their current period and not yet answered appear with **Answer**; the section is hidden when nothing is due. Answering opens a page with the prompt, the response type's input (text, a 1–5 rating, or yes/no; rituals only confirm) and an optional note, and records one `progressRecord` at server time. The reflection notice stays visible on that page. At most four check-ins and rituals are read. Empty sections show one line and one action instead of an explanation.
 - **Add button:** a bottom sheet. Private task, habit and note open a short form inside the sheet; **More options** opens the full form. A task for someone opens the **Give a task** page; check-ins, rules and rewards open their section, because their consent, audience and scope choices need the full form.
 
@@ -52,7 +52,7 @@ Two per-browser conveniences are kept in local storage, wrapped so that blocked 
 
 ## Wider screens
 
-From 900 CSS pixels the bottom tabs become a side navigation, the content keeps a readable width, sheets become centred dialogs and tile grids use four columns.
+From 900 CSS pixels the bottom bar becomes a side navigation with visible names and the add button as the last row, the content keeps a readable width, sheets become centred dialogs and tile grids use four columns.
 
 ## Profile
 
@@ -73,3 +73,7 @@ Interactive controls are at least 44 by 44 CSS pixels. Icons are decorative and 
 ## Manual check
 
 On a phone-sized viewport: sign in with one dynamic and verify it opens directly; use Back and verify the app does not loop; open the switcher and create a second dynamic; check every tab, the shield, the add sheet and Profile; confirm pause/stop from the shield while on another tab.
+
+## Look
+
+Dark theme: near-black background (`--bg` `#120e1c`), purple surfaces and a lilac accent. Headings use Space Grotesk, body text Inter. Both are bundled from `@fontsource` (SIL Open Font License, latin subset), so no font request leaves the app's own origin and the existing Content-Security-Policy (`default-src 'self'`) covers them. The design reference is the owner-approved layout proposal of 3 December 2026; cards, habit rings and the task timeline follow in later steps.

@@ -64,7 +64,7 @@ type View =
   | 'shop'
   | 'automations'
   | 'templates';
-type Tab = 'home' | 'tasks' | 'routines' | 'library' | 'dynamic';
+type Tab = 'home' | 'tasks' | 'rewards' | 'dynamic';
 type Draft = {action: string; body: Record<string, unknown>};
 const views: readonly View[] = [
   'calendar',
@@ -116,38 +116,40 @@ const labels: Record<View, MessageKey> = {
   automations: 'automation.title',
   templates: 'templates.title',
 };
+// Four tabs around the central add button (layout proposal, 3 December 2026). Habits and the library moved
+// into Dynamic; Today shows the habits that need a count.
 const tabs: {tab: Tab; view: View; label: MessageKey; icon: IconName}[] = [
   {tab: 'home', view: 'home', label: 'workspace.home', icon: 'today'},
   {tab: 'tasks', view: 'tasks', label: 'workspace.tasks', icon: 'tasks'},
-  {tab: 'routines', view: 'habits', label: 'workspace.routines', icon: 'routines'},
-  {tab: 'library', view: 'rules', label: 'workspace.library', icon: 'library'},
+  {tab: 'rewards', view: 'shop', label: 'workspace.rewardsTab', icon: 'rewards'},
   {tab: 'dynamic', view: 'dynamic', label: 'workspace.dynamic', icon: 'dynamic'},
 ];
 const tabOf = (view: View): Tab =>
   view === 'tasks' || view === 'participantTasks' || view === 'calendar'
     ? 'tasks'
-    : view === 'habits' || view === 'checkins'
-      ? 'routines'
-      : view === 'rules' || view === 'notes'
-        ? 'library'
-        : view === 'home'
-          ? 'home'
-          : 'dynamic';
-const segments: Partial<Record<Tab, View[]>> = {
-  tasks: ['tasks', 'participantTasks', 'calendar'],
-  routines: ['habits', 'checkins'],
-  library: ['rules', 'notes'],
-};
+    : view === 'shop' || view === 'rewards'
+      ? 'rewards'
+      : view === 'home'
+        ? 'home'
+        : 'dynamic';
+/** Views shown as segments of one screen; the first view opens the group. */
+const segmentGroups: View[][] = [
+  ['tasks', 'participantTasks', 'calendar'],
+  ['shop', 'rewards'],
+  ['habits', 'checkins'],
+  ['rules', 'notes'],
+];
+const segmentsOf = (view: View) => segmentGroups.find(group => group.includes(view));
 const menu: View[] = [
+  'habits',
+  'rules',
   'authority',
   'overview',
   'board',
-  'shop',
   'exchange',
   'automations',
   'members',
   'relationships',
-  'rewards',
   'templates',
   'reviews',
   'safety',
@@ -471,7 +473,10 @@ function HouseholdWorkspaceView({
     blocked = busy || !!draft,
     safety = h ? {epoch: h.epoch, memberEpoch: h.memberEpoch} : {};
   const tabLabel = (item: {tab: Tab; label: MessageKey}) =>
-    (item.tab !== 'home' && terms?.terms?.[item.tab]) || t(item.label);
+    ((item.tab === 'tasks' || item.tab === 'dynamic') && terms?.terms?.[item.tab]) || t(item.label);
+  // The custom names for routines and library now name their entries in the Dynamic menu.
+  const viewLabel = (v: View) =>
+    (v === 'habits' && terms?.terms?.routines) || (v === 'rules' && terms?.terms?.library) || t(labels[v]);
   const subjects = (authority.data?.powers ?? []).length > 0 || (exchange.data?.people ?? []).some(p => p.subject);
   function go(value: View) {
     navigate('/households/' + householdId + (value === 'home' ? '' : '?view=' + value));
@@ -488,7 +493,7 @@ function HouseholdWorkspaceView({
     else go('dynamic');
   }
   const tab = tabOf(view),
-    segment = segments[tab],
+    segment = segmentsOf(view),
     sub = tab === 'dynamic' && view !== 'dynamic';
   const {pending, schedule, undo} = useUndoable(),
     pendingKind = useRef<'taskComplete' | 'taskArchive'>('taskArchive');
@@ -614,11 +619,11 @@ function HouseholdWorkspaceView({
           <button type="button" className="icon-button" aria-label={t('nav.back')} onClick={back}>
             <Icon name="back" />
           </button>
-          <h1>{t(labels[view])}</h1>
+          <h1>{segment ? viewLabel(segment[0]!) : t(labels[view])}</h1>
         </div>
       )}
       {segment && (
-        <div className="segmented" role="tablist" aria-label={t(tabs.find(item => item.tab === tab)!.label)}>
+        <div className="segmented" role="tablist" aria-label={viewLabel(segment[0]!)}>
           {segment.map(v => (
             <button
               type="button"
@@ -977,7 +982,7 @@ function HouseholdWorkspaceView({
                 .map(v => (
                   <li key={v}>
                     <button type="button" onClick={() => go(v)}>
-                      <span className="grow">{t(labels[v])}</span>
+                      <span className="grow">{viewLabel(v)}</span>
                       <Icon name="chevron" />
                     </button>
                   </li>
@@ -1320,25 +1325,23 @@ function HouseholdWorkspaceView({
         </Layer>
       )}
       {pending && <UndoToast message={pending.message} undoLabel={t('tasks.undo')} onUndo={undo} />}
-      {tab !== 'dynamic' && (
-        <button type="button" className="fab" aria-label={t('workspace.add')} onClick={() => setAdding('menu')}>
-          <Icon name="plus" />
-        </button>
-      )}
       <nav className="bottom-nav" aria-label={t('workspace.navigation')}>
-        {tabs.map(item => (
-          <button
-            type="button"
-            key={item.tab}
-            aria-current={tab === item.tab ? 'page' : undefined}
-            onClick={() => go(item.view)}
-          >
-            <Icon name={item.icon} />
-            <span>{tabLabel(item)}</span>
-            {item.tab === 'tasks' && data?.hasUnreadTaskInbox && (
-              <span className="dot" aria-label={t('inbox.unreadBadge')} />
+        {tabs.map((item, index) => (
+          <React.Fragment key={item.tab}>
+            {index === 2 && (
+              <button type="button" className="nav-add" onClick={() => setAdding('menu')}>
+                <Icon name="plus" />
+                <span>{t('workspace.add')}</span>
+              </button>
             )}
-          </button>
+            <button type="button" aria-current={tab === item.tab ? 'page' : undefined} onClick={() => go(item.view)}>
+              <Icon name={item.icon} />
+              <span>{tabLabel(item)}</span>
+              {item.tab === 'tasks' && data?.hasUnreadTaskInbox && (
+                <span className="dot" aria-label={t('inbox.unreadBadge')} />
+              )}
+            </button>
+          </React.Fragment>
         ))}
       </nav>
       {adding && (

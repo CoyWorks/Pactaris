@@ -61,6 +61,9 @@ export function DynamicSwitcher({householdId, name, language}: {householdId: str
         aria-label={t('workspace.switch')}
         onClick={() => setOpen(!open)}
       >
+        <span className="switcher-mark" aria-hidden="true">
+          {name.trim().charAt(0).toUpperCase()}
+        </span>
         <span>{name}</span>
         <Icon name="down" />
       </button>
